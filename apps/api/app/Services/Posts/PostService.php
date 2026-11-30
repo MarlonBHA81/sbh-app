@@ -8,6 +8,7 @@ use App\Models\Post;
 use App\Models\Profile;
 use App\Models\Topic;
 use App\Models\User;
+use App\Notifications\EventCancelled;
 use App\Notifications\PostQuoted;
 use App\Notifications\PostReposted;
 use App\Services\Analytics\PostStatsService;
@@ -188,6 +189,9 @@ class PostService
      */
     public function delete(Post $post): void
     {
+        // Snapshot who to tell before the event row (and its RSVPs) go.
+        $cancellations = $this->eventCancellations($post);
+
         DB::transaction(function () use ($post) {
             $wasPublished = $post->isPublished();
 
@@ -217,6 +221,36 @@ class PostService
                 ->where('posts_count', '>', 0)
                 ->decrement('posts_count');
         });
+
+        foreach ($cancellations as $notification) {
+            $notification->recipient->user?->notify($notification);
+        }
+    }
+
+    /**
+     * Cancellation notices for everyone who opted into an upcoming event on
+     * this post. Built before deletion because the RSVP rows cascade away.
+     *
+     * @return array<int, EventCancelled>
+     */
+    private function eventCancellations(Post $post): array
+    {
+        if (! $post->isPublished()) {
+            return [];
+        }
+
+        $event = $post->event()->first();
+
+        if ($event === null || $event->starts_at->isPast()) {
+            return [];
+        }
+
+        return $event->rsvps()
+            ->with('profile.user')
+            ->where('profile_id', '!=', $post->profile_id)
+            ->get()
+            ->map(fn ($rsvp) => new EventCancelled($post->profile, $rsvp->profile, $event, null))
+            ->all();
     }
 
     /**

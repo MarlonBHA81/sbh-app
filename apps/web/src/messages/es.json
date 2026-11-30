@@ -259,7 +259,10 @@
     "rankUnlocked": "Desbloqueaste un nuevo rango",
     "fallback": "te envió una notificación",
     "groupApproved": "Tu grupo fue aprobado: ¡a chatear!",
-    "groupRejected": "Tu grupo no fue aprobado"
+    "groupRejected": "Tu grupo no fue aprobado",
+    "eventRsvpConfirmed": "te tiene en la lista de su evento",
+    "eventReminder": "te recuerda: su evento empieza en menos de 24 horas",
+    "eventCancelled": "canceló un evento al que te apuntaste"
   },
   "offline": {
     "title": "Estás sin conexión",
