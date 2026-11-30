@@ -15,6 +15,10 @@ return [
 
     'default' => env('QUEUE_CONNECTION', 'database'),
 
+    // Drain the queue from the scheduler cron instead of a daemon worker.
+    // Enable on shared hosting only; see routes/console.php.
+    'run_via_scheduler' => (bool) env('QUEUE_RUN_VIA_SCHEDULER', false),
+
     /*
     |--------------------------------------------------------------------------
     | Queue Connections

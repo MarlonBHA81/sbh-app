@@ -27,6 +27,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
 
+        // Behind Cloudflare (and any host load balancer) the TLS hop ends at the
+        // proxy, so trust X-Forwarded-* headers to keep https URLs, redirects and
+        // secure cookies correct.
+        $middleware->trustProxies(at: '*');
+
         // Resolve request locale for all API routes (user pref → Accept-Language).
         $middleware->api(append: [SetLocale::class]);
 
