@@ -268,6 +268,8 @@ Route::middleware(['auth:sanctum', 'not_banned', 'profile.active'])->group(funct
 
     Route::post('media', [MediaController::class, 'store']);
     Route::get('media/{media}', [MediaController::class, 'show']);
+    // Browser-captured video poster (no ffmpeg on shared hosting).
+    Route::post('media/{media}/poster', [MediaController::class, 'poster'])->middleware('throttle:uploads');
 
     // Chunked video/audio uploads.
     Route::post('uploads', [UploadController::class, 'store'])->middleware('throttle:uploads');

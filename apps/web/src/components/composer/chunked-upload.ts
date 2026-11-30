@@ -2,6 +2,8 @@ import { API_URL, getActiveProfileId } from "@/lib/api/client";
 import * as api from "@/lib/api/client";
 import type { Media } from "@/lib/api/types";
 
+import { captureVideoPoster } from "./video-poster";
+
 /**
  * Resumable-ish chunked upload for large media (video/audio).
  *
@@ -86,6 +88,30 @@ function putChunk(
   });
 }
 
+/**
+ * Capture a preview frame in the browser and attach it to the uploaded video
+ * (the server has no ffmpeg on shared hosting). Never fails the upload: a
+ * video without a poster still plays.
+ */
+async function attachPoster(file: File, mediaUlid: string): Promise<void> {
+  try {
+    const poster = await captureVideoPoster(file);
+    if (!poster) return;
+
+    const form = new FormData();
+    form.append("file", poster.blob, "poster.jpg");
+    form.append("width", String(poster.width));
+    form.append("height", String(poster.height));
+    if (poster.durationSeconds !== null) {
+      form.append("duration_seconds", String(poster.durationSeconds));
+    }
+
+    await api.postMultipart(`/api/v1/media/${mediaUlid}/poster`, form);
+  } catch {
+    // Best-effort: the video is uploaded either way.
+  }
+}
+
 export function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === "AbortError";
 }
@@ -125,6 +151,11 @@ export async function uploadInChunks(
     const complete = await api.post<{ data: Media }>(
       `/api/v1/uploads/${ulid}/complete`,
     );
+
+    if (type === "video") {
+      await attachPoster(file, complete.data.ulid);
+    }
+
     return complete.data;
   } catch (error) {
     // Cancelled or failed mid-flight: tidy up the partial upload.

@@ -19,9 +19,10 @@ use Throwable;
 
 /**
  * Transcodes an uploaded video to a 720p-capped H.264/AAC MP4, extracts a
- * poster frame and records dimensions/duration. When ffmpeg is unavailable
- * (or fails), the original file is kept and simply marked ready — the frontend
- * polls GET /media/{ulid} for the status either way.
+ * poster frame and records dimensions/duration. Without ffmpeg (shared
+ * hosting) the original file is served as uploaded and the browser supplies
+ * the poster and dimensions via POST /media/{media}/poster. The frontend polls
+ * GET /media/{ulid} for the status either way.
  */
 class ProcessVideoUpload implements ShouldQueue
 {
@@ -42,9 +43,13 @@ class ProcessVideoUpload implements ShouldQueue
             return;
         }
 
+        // Shared hosting (e.g. 20i) has no ffmpeg. That is a supported mode,
+        // not a failure: the original upload is served as-is, and the poster
+        // frame comes from the browser (POST /media/{media}/poster). Leave
+        // thumb_path alone — the client poster may already have landed.
         if (! MediaBinaries::hasFfmpeg()) {
-            Log::warning('ffmpeg unavailable; keeping original video upload', ['media' => $media->ulid]);
-            $media->forceFill(['status' => Media::STATUS_READY, 'thumb_path' => null])->save();
+            Log::info('ffmpeg not installed; serving original video upload', ['media' => $media->ulid]);
+            $media->forceFill(['status' => Media::STATUS_READY])->save();
 
             return;
         }
@@ -52,11 +57,14 @@ class ProcessVideoUpload implements ShouldQueue
         try {
             $this->transcode($media, $mediaService);
         } catch (Throwable $e) {
-            Log::warning('Video processing failed; keeping original', [
+            // A real failure (ffmpeg present but the transcode broke) is an
+            // error worth alerting on, not a warning. The original stays
+            // playable, and any client-supplied poster is kept.
+            Log::error('Video processing failed; serving original', [
                 'media' => $media->ulid,
                 'error' => $e->getMessage(),
             ]);
-            $media->forceFill(['status' => Media::STATUS_READY, 'thumb_path' => null])->save();
+            $media->forceFill(['status' => Media::STATUS_READY])->save();
         }
     }
 
