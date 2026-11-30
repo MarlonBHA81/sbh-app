@@ -4,7 +4,6 @@ import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import {
   CacheFirst,
   ExpirationPlugin,
-  NetworkFirst,
   NetworkOnly,
   Serwist,
   StaleWhileRevalidate,
@@ -24,50 +23,6 @@ const serwist = new Serwist({
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: [
-    {
-      // Keep the last-known session/profile snapshot available offline
-      // (matches the API host whether same-origin or not).
-      matcher: ({ url }) => url.pathname === "/api/v1/me",
-      handler: new NetworkFirst({
-        cacheName: "sbh-api-me",
-        networkTimeoutSeconds: 3,
-        plugins: [
-          new ExpirationPlugin({
-            maxEntries: 4,
-            maxAgeSeconds: 24 * 60 * 60, // 1 day
-          }),
-        ],
-      }),
-    },
-    {
-      // Feed pages: serve fresh when online, fall back to the last cached
-      // response (so the timeline is readable offline).
-      matcher: ({ url }) => url.pathname.startsWith("/api/v1/feeds/"),
-      handler: new NetworkFirst({
-        cacheName: "sbh-api-feeds",
-        networkTimeoutSeconds: 3,
-        plugins: [
-          new ExpirationPlugin({
-            maxEntries: 50,
-            maxAgeSeconds: 24 * 60 * 60, // 1 day
-          }),
-        ],
-      }),
-    },
-    {
-      // Notifications list: same network-first strategy for offline reads.
-      matcher: ({ url }) => url.pathname === "/api/v1/notifications",
-      handler: new NetworkFirst({
-        cacheName: "sbh-api-notifications",
-        networkTimeoutSeconds: 3,
-        plugins: [
-          new ExpirationPlugin({
-            maxEntries: 10,
-            maxAgeSeconds: 24 * 60 * 60, // 1 day
-          }),
-        ],
-      }),
-    },
     {
       // Media thumbnails: show instantly from cache, refresh in the
       // background. Matches the storage disk and any `thumb` variant paths.
@@ -103,22 +58,20 @@ const serwist = new Serwist({
     },
     {
       // ---------------------------------------------------------------------
-      // Everything else under /api/ is NEVER cached. This rule must stay
-      // immediately above ...defaultCache.
+      // API and auth responses are NEVER cached, on any origin. This rule must
+      // stay immediately above ...defaultCache.
       //
-      // @serwist/next's defaultCache ends with a broad NetworkFirst rule for
-      // any same-origin /api/ GET, keyed by URL alone. Profile scoping in this
-      // app travels in the X-Profile-Id *header*, which is not part of the
-      // cache key — so conversations, DM bodies, unread counts and business
-      // matches were all being stored in origin-wide Cache Storage under keys
-      // that are identical across users. On a shared device a slow network
-      // could then serve the previous user's private data to the next one.
-      //
-      // The three endpoints deliberately cached for offline use are matched by
-      // the rules above; runtimeCaching is first-match-wins, so they still win.
+      // Responses are scoped by the session cookie and the X-Profile-Id
+      // header, neither of which is part of a Cache Storage key, so any cached
+      // copy is keyed identically across users. On a shared device a slow
+      // network would then serve the previous user's identity, feeds or
+      // messages to the next one (audit CB-1). The API is on its own origin
+      // (sbhapi.*), and defaultCache's catch-all caches cross-origin GETs, so
+      // the match deliberately ignores origin. The API also sends
+      // `Cache-Control: private, no-store` as a second line of defence.
       // ---------------------------------------------------------------------
-      matcher: ({ url, sameOrigin }) =>
-        sameOrigin && url.pathname.startsWith("/api/"),
+      matcher: ({ url }) =>
+        url.pathname.startsWith("/api/") || url.pathname.startsWith("/sanctum/"),
       handler: new NetworkOnly(),
     },
     ...defaultCache,
@@ -159,6 +112,12 @@ async function purgeUserCaches(): Promise<void> {
     names.filter((name) => !survivesPurge(name)).map((name) => caches.delete(name)),
   );
 }
+
+// A new worker also purges on activation, so per-user API copies stored by
+// older builds (which cached /me, feeds and notifications) don't outlive it.
+self.addEventListener("activate", (event) => {
+  event.waitUntil(purgeUserCaches());
+});
 
 self.addEventListener("message", (event) => {
   if ((event.data as { type?: string } | undefined)?.type === "sbh-purge-user-cache") {

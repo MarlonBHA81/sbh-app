@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureNotBanned;
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\PreventPrivateCaching;
 use App\Http\Middleware\SetActiveProfile;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
@@ -33,7 +34,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
 
         // Resolve request locale for all API routes (user pref → Accept-Language).
-        $middleware->api(append: [SetLocale::class]);
+        // ...and never let a browser, service worker or CDN cache API responses.
+        $middleware->api(append: [SetLocale::class, PreventPrivateCaching::class]);
 
         $middleware->alias([
             'not_banned' => EnsureNotBanned::class,
