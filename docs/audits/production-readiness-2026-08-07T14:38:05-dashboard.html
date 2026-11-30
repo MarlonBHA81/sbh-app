@@ -1,0 +1,295 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SBH — Production Readiness Audit</title>
+<style>
+  :root{
+    --bg:#fbfbfa; --panel:#fff; --ink:#1a1a18; --muted:#6b6b66; --line:#e5e4e0;
+    --crit:#b3261e; --high:#b35309; --med:#8a6d00; --low:#4a6a8a; --good:#2f6b3f;
+    --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 12px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#16171a; --panel:#1d1f23; --ink:#e9e8e4; --muted:#9b9a94; --line:#2e3138;
+          --crit:#f2857c; --high:#e8a04d; --med:#d9c04a; --low:#8fb4d6; --good:#7fc98f;
+          --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);}
+  }
+  :root[data-theme="dark"]{--bg:#16171a;--panel:#1d1f23;--ink:#e9e8e4;--muted:#9b9a94;--line:#2e3138;
+    --crit:#f2857c;--high:#e8a04d;--med:#d9c04a;--low:#8fb4d6;--good:#7fc98f;}
+  :root[data-theme="light"]{--bg:#fbfbfa;--panel:#fff;--ink:#1a1a18;--muted:#6b6b66;--line:#e5e4e0;
+    --crit:#b3261e;--high:#b35309;--med:#8a6d00;--low:#4a6a8a;--good:#2f6b3f;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Inter,system-ui,sans-serif;
+       -webkit-font-smoothing:antialiased;padding:0 0 5rem}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 1.25rem}
+  header{padding:3rem 0 1.5rem;border-bottom:1px solid var(--line);margin-bottom:2rem}
+  h1{font-size:1.5rem;margin:0 0 .3rem;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:.875rem}
+  h2{font-size:1.05rem;margin:2.5rem 0 .9rem;letter-spacing:-.01em}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+        padding:1.1rem 1.25rem;box-shadow:var(--shadow)}
+  /* hero */
+  .hero{display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:1.75rem;align-items:center}
+  @media(max-width:640px){.hero{grid-template-columns:1fr}}
+  .score{font-size:3.4rem;font-weight:650;letter-spacing:-.03em;line-height:1;color:var(--crit)}
+  .score small{display:block;font-size:.8rem;font-weight:400;color:var(--muted);letter-spacing:0;margin-top:.4rem}
+  .badge{display:inline-block;padding:.32rem .7rem;border-radius:999px;font-size:.75rem;
+         font-weight:600;letter-spacing:.02em;background:color-mix(in srgb,var(--crit) 14%,transparent);
+         color:var(--crit);border:1px solid color-mix(in srgb,var(--crit) 35%,transparent)}
+  .bar{height:7px;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden;margin:.5rem 0 .15rem}
+  .bar>i{display:block;height:100%;border-radius:99px}
+  /* severity chips */
+  .chips{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
+  .chip{font-size:.75rem;padding:.24rem .6rem;border-radius:6px;font-variant-numeric:tabular-nums;
+        border:1px solid var(--line);background:var(--bg)}
+  .chip b{font-weight:650}
+  .c-crit{color:var(--crit)} .c-high{color:var(--high)} .c-med{color:var(--med)} .c-low{color:var(--low)}
+  /* grids */
+  .cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.9rem}
+  .cat .n{font-size:.8rem;color:var(--muted)}
+  .cat .v{font-size:1.35rem;font-weight:640;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:.45rem}
+  .d{border:1px solid var(--line);border-radius:7px;padding:.5rem .6rem;background:var(--panel);
+     display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.8rem}
+  .d span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .d b{font-variant-numeric:tabular-nums;font-weight:650}
+  /* tables */
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;font-size:.85rem;min-width:520px}
+  th,td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:600;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
+  code{font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;
+       background:color-mix(in srgb,var(--ink) 6%,transparent);padding:.08em .34em;border-radius:4px}
+  details{border:1px solid var(--line);border-radius:9px;background:var(--panel);margin-bottom:.6rem}
+  summary{cursor:pointer;padding:.75rem 1rem;font-weight:600;font-size:.9rem;list-style:none;display:flex;
+          justify-content:space-between;gap:1rem;align-items:center}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"›";transform:rotate(90deg);color:var(--muted);font-size:1.1rem}
+  details[open] summary::after{transform:rotate(-90deg)}
+  details .body{padding:0 1rem 1rem;font-size:.87rem;color:var(--ink)}
+  .note{color:var(--muted);font-size:.83rem}
+  .kicker{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+  ul{padding-left:1.1rem;margin:.4rem 0} li{margin:.3rem 0}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>SBH — Production Readiness Audit</h1>
+  <div class="sub">Laravel 12 + Next.js 16 · branch <code>main</code> @ <code>c496f2d</code> · 2026-08-07 · 41 of 42 applicable dimensions</div>
+</header>
+
+<div class="card hero">
+  <div>
+    <div class="score">45.1%<small>185 / 410 points</small></div>
+  </div>
+  <div>
+    <span class="badge">NOT PRODUCTION READY</span>
+    <p style="margin:.85rem 0 0">The codebase is <b>not uniformly weak</b> — that is the most important thing
+    to understand about this number. It contains genuinely above-average work: naming discipline (9/10),
+    SQL injection safety (8/10), secret hygiene (8/10), and a payments path with the best error semantics
+    and test coverage in the repo.</p>
+    <p style="margin:.6rem 0 0">The score is dragged down by <b>operational readiness (34%)</b> and by a
+    consistent pattern where correct techniques were applied <b>per-incident rather than as policy</b>.</p>
+    <div class="chips">
+      <span class="chip c-crit"><b>38</b> Critical</span>
+      <span class="chip c-high"><b>157</b> High</span>
+      <span class="chip c-med"><b>205</b> Medium</span>
+      <span class="chip c-low"><b>159</b> Low</span>
+      <span class="chip"><b>559</b> total findings</span>
+    </div>
+  </div>
+</div>
+
+<h2>Category scoreboard</h2>
+<div class="cats">
+  <div class="card cat"><div class="n">A · Code Structure</div><div class="v">50<span class="note">/100</span></div>
+    <div class="bar"><i style="width:50%;background:var(--high)"></i></div><div class="n">50% · needs work</div></div>
+  <div class="card cat"><div class="n">B · Security</div><div class="v">43<span class="note">/80</span></div>
+    <div class="bar"><i style="width:54%;background:var(--high)"></i></div><div class="n">54% · needs work</div></div>
+  <div class="card cat"><div class="n">C · Operations</div><div class="v">24<span class="note">/70</span></div>
+    <div class="bar"><i style="width:34%;background:var(--crit)"></i></div><div class="n">34% · <b>fail</b></div></div>
+  <div class="card cat"><div class="n">D · Quality</div><div class="v">44<span class="note">/100</span></div>
+    <div class="bar"><i style="width:44%;background:var(--high)"></i></div><div class="n">44% · needs work</div></div>
+  <div class="card cat"><div class="n">E · Infrastructure</div><div class="v">24<span class="note">/60</span></div>
+    <div class="bar"><i style="width:40%;background:var(--high)"></i></div><div class="n">40% · needs work</div></div>
+</div>
+<p class="note" style="margin-top:.7rem"><b>Security at 54% is the most misleading number here.</b> It averages
+genuinely strong sub-dimensions (SQL safety 8, secret scanning 8, CORS 7) against two close to absent
+(rate limiting 2, auth 3). The posture is <i>uneven</i>, not mediocre.</p>
+
+<h2>Dimension scores</h2>
+<div class="heat" id="heat"></div>
+
+<h2>HARD GATE violations</h2>
+<div class="card scroll">
+<table>
+<tr><th>Dimension</th><th>Violation</th><th>Standard</th></tr>
+<tr><td>11 · Telemetry</td><td>No OpenTelemetry instrumentation at all — zero <code>open-telemetry/*</code>, no collector, no resource attributes</td><td><code>sre.md</code></td></tr>
+<tr><td>12 · Health Checks</td><td>No readiness endpoint exists anywhere in the repo</td><td><code>sre.md</code></td></tr>
+<tr><td>12 · Health Checks</td><td>Liveness probe is <i>not</i> dependency-free — <code>/up</code> runs in the <code>web</code> group → session → Redis</td><td><code>sre.md</code></td></tr>
+<tr><td>9 · Input Validation</td><td>One body-consuming endpoint has zero validation and no byte budget (25× storage amplification)</td><td>generic</td></tr>
+<tr><td>1 · Pagination</td><td>Three mutually incompatible response envelopes across 63 list endpoints</td><td>generic</td></tr>
+<tr><td>4 · Bootstrap</td><td>Graceful shutdown configured but defeated — <code>stopasgroup</code> signals the group at t=0</td><td>generic</td></tr>
+</table>
+</div>
+<p class="note" style="margin-top:.6rem">Go-specific gates (lib-commons, lib-auth, mockgen, golangci-lint,
+Fiber/GORM, <code>.go</code> headers, 17-target Makefile) are <b>N/A with evidence</b> — this repo contains no Go —
+and are not counted as violations.</p>
+
+<h2>Critical blockers</h2>
+<p class="note">38 CRITICAL findings were recorded. These eight are the ones whose failure mode is
+<b>data exposure, money loss, or silent permanent corruption</b>. Each was verified directly against source.</p>
+
+<details open><summary><span>CB-1 · Service worker serves one user's private data to the next — <i>by documented design</i></span><span class="c-crit">CRITICAL</span></summary>
+<div class="body">
+<p>Three authenticated, profile-scoped endpoints are <code>NetworkFirst</code>-cached under <b>URL-only keys</b>:
+<code>/api/v1/me</code> (identity + every profile the account owns), <code>/api/v1/feeds/*</code> (private and
+followers-only posts), <code>/api/v1/notifications</code>. <code>X-Profile-Id</code> is not part of a Cache Storage key
+and no <code>Vary</code> header exists anywhere in the API.</p>
+<p><b>This is not an oversight.</b> The <code>NetworkOnly</code> guard carries an 18-line comment that correctly
+diagnoses the exact mechanism — then states the three endpoints are <i>"deliberately cached for offline use"</i>
+and win by first-match. Commit <code>6f538d4</code> consciously exempted the three most sensitive endpoints in the app.</p>
+<p><b>Failure:</b> shared device; user A closes the tab without logging out, so no purge fires. User B opens the app;
+<code>fetchMe()</code> on a slow network returns A's cached <code>/me</code> within the 3s timeout, and the store then
+stamps <code>X-Profile-Id: A</code> on every request. The purge no-ops when there's no SW controller, is wired only to
+logout/profile-switch (not login, not register, not any 401 path), and is never awaited.</p>
+<p><b>Fix:</b> a <code>Vary: X-Profile-Id</code> middleware neutralises the whole class; then stop caching <code>/me</code>.</p>
+</div></details>
+
+<details><summary><span>CB-2 · P0-5 account pre-hijacking is live — and the test suite protects it</span><span class="c-crit">CRITICAL</span></summary>
+<div class="body"><p><code>AuthService.php:51</code> matches an existing account on the <b>email string alone</b> —
+no verified check, no provider claim. Lines 62-63 then launder the attacker's unverified account into a verified one
+using the victim's own OAuth assertion. Email verification does not exist anywhere, and the unique-email rule means
+the squat also <b>blocks the victim from registering normally</b>, funnelling them to "Sign in with Google".</p>
+<p><code>SocialAuthTest.php:44-58</code> asserts <code>assertAuthenticatedAs($existing)</code> — <b>so fixing this
+will be reported as a broken test.</b></p></div></details>
+
+<details><summary><span>CB-3 · Three double-charge paths on a live payments system</span><span class="c-crit">CRITICAL</span></summary>
+<div class="body"><p>All three share one root cause: <code>Purchase::firstOrCreate</code> silently no-ops on the unique
+index, so a duplicate charge produces no error, no log, no alert.</p>
+<ul><li><b>Bumps are never ownership-checked</b> — the guard covers the primary product only.</li>
+<li><b>Stale-tab double payment</b> — pending orders are never expired; <code>STATUS_CANCELLED</code>/<code>STATUS_FAILED</code>
+are declared and never assigned anywhere.</li>
+<li><b>Genuine duplicates are swallowed</b> — <code>markPaid()</code> never compares <code>pf_payment_id</code>, which has no unique index.</li></ul>
+<p><b>One line makes all three visible:</b> check <code>$purchase-&gt;wasRecentlyCreated</code> and alert when false.</p></div></details>
+
+<details><summary><span>CB-4 · Every deploy silently corrupts in-flight media</span><span class="c-crit">CRITICAL</span></summary>
+<div class="body"><p><code>stopasgroup=true</code> makes supervisord signal the whole process group at <b>t=0</b>, so ffmpeg
+dies immediately and the 120s budget never applies. The catch logs a <i>warning</i> and force-fills
+<code>STATUS_READY</code>, so the job is <b>acked successful</b> — never retried, never in <code>failed_jobs</code>.
+Users receive the untranscoded original marked READY, indistinguishable from success.</p></div></details>
+
+<details><summary><span>CB-5 · Redis is an un-failovered SPOF that takes every recovery mechanism with it</span><span class="c-crit">CRITICAL</span></summary>
+<div class="body"><p>Cache, queue and session all point at one Redis, and a session starts on every API request — so Redis
+dying makes login and every authenticated read 500. <b>The failures are fully correlated:</b>
+<code>withoutOverlapping()</code> uses the cache store, so the scheduler dies too — including
+<code>shop:reconcile-orders</code>, the designed safety net for this exact failure — and the alert webhook queues to
+Redis, so the incident is never filed.</p>
+<p><b><code>failover</code> stores are already defined in config and wired to nothing.</b></p></div></details>
+
+<details><summary><span>CB-6 · A removed group member keeps reading the live conversation</span><span class="c-high">HIGH</span></summary>
+<div class="body"><p><code>participates()</code> is explicitly documented <i>"including having left"</i> and is the only guard on
+<code>index</code>, while every other conversation surface — and the realtime channel — requires <code>left_at === null</code>.
+A removed member gets 200 with full history <b>and every message posted after their removal</b>. A test asserts they
+cannot send; none asserts they cannot read.</p></div></details>
+
+<details><summary><span>CB-7 · All DM images and private-post media are world-readable</span><span class="c-high">HIGH</span></summary>
+<div class="body"><p>Every media row is written to the <b>public</b> disk and served by nginx as a static alias — no auth,
+no signature, no expiry, plus <code>Cache-Control: public, immutable</code>. Every block, privacy and leave rule the API
+enforces <b>evaporates at the object URL</b>.</p></div></details>
+
+<details><summary><span>CB-8 · The XP economy is farmable and coupon caps are breachable</span><span class="c-crit">CRITICAL</span></summary>
+<div class="body"><p><code>xp_ledger</code> has no unique index and both guards run <b>outside</b> the transaction, so
+concurrent awards both insert. The class docblock states the invariant and nothing enforces it. Separately,
+<code>redeemed_count &lt; max_redemptions</code> is read stale and incremented without a lock — ten concurrent buyers on a
+99/100 coupon all pass. <b>Real money off real orders.</b></p></div></details>
+
+<h2>Remediation roadmap</h2>
+<details open><summary><span>Phase 1 — Blocking. Do not deploy until these land.</span><span class="note">~40 h</span></summary>
+<div class="body"><ol>
+<li><code>Vary: X-Profile-Id</code> middleware; stop caching <code>/me</code>; drop <code>sameOrigin</code> from the API guard; purge on login/register — <b>4h</b></li>
+<li>Require verified email + provider claim before OAuth linking; delete the back-fill; <b>invert the test</b> — <b>3h</b></li>
+<li><code>wasRecentlyCreated</code> check; ownership-check bumps; expire pending orders; unique <code>pf_payment_id</code> — <b>6h</b></li>
+<li>Remove <code>stopasgroup</code>; re-throw signal-terminated failures; add <code>failed()</code> — <b>3h</b></li>
+<li>Wire the already-defined <code>failover</code> stores; session to database; guard config reads — <b>4h</b></li>
+<li><code>participantFor()</code> on message index + regression test — <b>1h</b></li>
+<li>Split media by sensitivity; serve private media through an authorization check — <b>8h</b></li>
+<li>Unique index on <code>xp_ledger</code>; guards inside the transaction; lock the coupon increment — <b>4h</b></li>
+<li>Bound the 5 unbounded list queries; paginate the public storefront — <b>4h</b></li>
+<li>Validate the chunk endpoint + byte budget; add <code>dimensions:</code> to the 3 image paths — <b>3h</b></li>
+</ol></div></details>
+
+<details><summary><span>Phase 2 — Within one sprint</span><span class="note">~23 items</span></summary>
+<div class="body"><p>Reorder the deploy to backup → migrate → rollout with an <code>ERR</code> trap; add <code>.dockerignore</code>
+at both contexts; <code>throttleApi()</code> + default limiter (closes 203 gaps) and prefix every inline throttle;
+<code>trustProxies()</code> + nginx <code>real_ip_header</code>; per-account login limiter; wire the Sentry DSNs and the
+5 missing <code>NEXT_PUBLIC_*</code> build args (<b>restores realtime — and fix the Reverb port/vhost mismatch, a second
+independent break</b>); <code>Queue::failing()</code> → Sentry; <code>after_commit =&gt; true</code>; neutralise the 3
+destructive <code>down()</code> migrations; <code>(app)/error.tsx</code> + chunk-aware hard reload; ship a
+<code>php.ini</code>; Redis/PDO timeouts; <code>ViewerRelationships</code> helper + widen the N+1 guard test;
+<code>SESSION_SECURE_COOKIE=true</code>; encrypt backups; root <code>.gitignore</code> patterns; Pint in CI;
+<code>composer update --lock</code>.</p></div></details>
+
+<details><summary><span>Phase 3 — Within one quarter</span><span class="note">structural</span></summary>
+<div class="body"><p>Readiness endpoint + healthchecks (<b>decouple <code>/up</code> from Redis first</b>); CSP via Next.js
+middleware; OpenTelemetry; correlation IDs; a real policy layer + Larastan level 5; queue separation; circuit breakers at
+the 7 existing funnel methods; the missing-indexes migration; convert the app layout to a Server Component; a frontend test
+runner; fix the status-endpoint envelope so the maintenance banner works; retention pruning.</p></div></details>
+
+<h2>The pattern worth naming</h2>
+<div class="card">
+<p class="kicker">Most actionable finding</p>
+<p style="margin-top:.4rem">Across 41 dimensions one theme recurs often enough to matter more than any single fix:
+<b>the correct technique is almost always already present somewhere in the codebase, applied once, and not made policy.</b></p>
+<ul>
+<li><code>PollVoteService</code> guards its decrement in SQL; <b>seven other sites</b> guard it with a stale in-memory read.</li>
+<li><code>ViewerReactions</code> is an exemplary bulk-hydration helper; the profile N+1 sits beside it unfixed, and the
+query-count test that would catch it <b>scopes itself to the wrong tables</b>.</li>
+<li><code>RecomputePostScore</code> is dispatched <code>-&gt;afterCommit()</code> at all three sites; the notifications on
+the same call path are not.</li>
+<li><code>CourseController</code> writes <code>$product-&gt;store?-&gt;is_active</code>; <code>ShopController</code> writes
+the same check without the null-safe operator, <b>on a public URL</b>.</li>
+<li>23 of 24 controllers guard <code>activeProfile</code>; the 24th has a <code>@var Profile</code> docblock <b>hiding that it doesn't</b>.</li>
+<li><code>failover</code> cache and queue stores are <b>defined in config and wired to nothing</b>.</li>
+<li><code>laravel/pint</code> is a dependency that <b>runs nowhere</b>.</li>
+</ul>
+<p><b>This is not a knowledge problem.</b> Every fix above already exists in the repo as a working example. The highest-leverage
+investment is making the existing good patterns <i>enforceable</i>: Larastan level 5,
+<code>Model::preventLazyLoading</code>, a <code>Vary</code> middleware, an architectural test asserting every model-bound
+route authorizes, and widening the N+1 guard's table list. Those five mechanically prevent most of the 559 findings from recurring.</p>
+</div>
+
+<h2>Scope &amp; caveats</h2>
+<div class="card">
+<ul>
+<li><b>41 of 42 applicable dimensions.</b> Dimension 28 (Core Dependencies) mandates <code>lib-commons</code> in
+<code>go.mod</code> — inapplicable; its transferable content is covered by Dimension 20 (6/10). Dimension 33 (Multi-Tenant)
+is correctly inactive — single-tenant confirmed at detection.</li>
+<li><b>Score is over 410 points</b> (41 × 10), not the nominal 430 — reporting against a denominator that includes
+unaudited dimensions would overstate coverage.</li>
+<li><b><code>devops.md</code> returned HTTP 404</b> on both refs. Dimensions 24, 26 and 32 fall back to CIS Docker Benchmark
+and general practice, stated in each.</li>
+<li><b>Nothing was profiled and <code>composer audit</code> never ran.</b> Performance figures are reasoned from row counts;
+dependency findings are staleness, not vulnerability.</li>
+<li><b>Scoring uses the qualitative band table</b>, not the mechanical deduction schedule — which floors nearly every
+thoroughly-audited dimension at 0/10. Raw deduction totals are recorded per dimension so the calibration is reproducible.</li>
+</ul>
+</div>
+
+<p class="note" style="margin-top:2rem">Full evidence, file:line citations and per-dimension "what was done well" sections:
+<code>docs/audits/production-readiness-2026-08-07T14:38:05.md</code> (4,580 lines).</p>
+</div>
+
+<script>
+const D=[[29,"Naming",9],[8,"SQL Safety",8],[37,"Secret Scanning",8],[31,"Linting",7],[44,"CORS",7],
+[9,"Input Validation",6],[20,"Dependencies",6],[38,"API Versioning",6],[3,"Routes",5],[5,"Runtime Safety",5],
+[7,"IDOR",5],[15,"Logging & PII",5],[17,"API Docs",5],[18,"Tech Debt",5],[25,"HTTP Hardening",5],
+[30,"Domain Modeling",5],[34,"License",5],[42,"Resource Leaks",5],[1,"Pagination",4],[2,"Error Framework",4],
+[13,"Configuration",4],[14,"Connections",4],[19,"Testing",4],[21,"Performance",4],[23,"Migrations",4],
+[24,"Containers",4],[32,"Dev Tooling",4],[35,"Null Safety",4],[36,"Resilience",4],[41,"Encryption",4],
+[4,"Bootstrap",3],[6,"Auth",3],[16,"Idempotency",3],[22,"Concurrency",3],[26,"CI/CD",3],[27,"Async",3],
+[39,"Degradation",3],[40,"Caching",3],[11,"Telemetry",2],[12,"Health Checks",2],[43,"Rate Limiting",2]];
+const col=v=>v>=8?"var(--good)":v>=6?"var(--low)":v>=4?"var(--high)":"var(--crit)";
+document.getElementById("heat").innerHTML=D.map(([n,t,v])=>
+ `<div class="d" title="Dimension ${n}: ${t} — ${v}/10"><span>${n} · ${t}</span><b style="color:${col(v)}">${v}</b></div>`
+).join("");
+</script>

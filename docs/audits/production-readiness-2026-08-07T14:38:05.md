@@ -4,7 +4,7 @@
 **Codebase:** sbh-app (SBH — Social Engagement PWA for Small Business Owners)
 **Auditor:** Claude Code (Production Readiness Skill v3.0)
 **Branch audited:** `main` @ `c496f2d`
-**Status:** In Progress...
+**Status:** Complete — 41 of 42 applicable dimensions
 
 ## Audit Configuration
 
@@ -47,7 +47,331 @@ localised defects, that tension is stated explicitly in its summary rather than 
 
 ---
 
-## Batch 1 Results
+# Executive Summary
+
+## Dashboard
+
+| Overall Score | Classification | Critical | High | Medium | Low | Total |
+|:-------------:|:--------------:|:--------:|:----:|:------:|:---:|:-----:|
+| **185/410 (45.1%)** | **NOT PRODUCTION READY** | **38** | **157** | **205** | **159** | **559** |
+
+**Scope:** 41 of 42 applicable dimensions audited (dimension 28 excluded — see Scope & Method).
+Score is over the 41 audited dimensions (410 points), **not** the skill's nominal 430, because
+reporting against a denominator that includes unaudited dimensions would overstate coverage.
+
+| Score Range | Classification | Deployment Recommendation |
+|:-----------:|:--------------:|:-------------------------:|
+| 90%+ | Production Ready | Clear to deploy |
+| 75–89% | Ready with Minor Remediation | Deploy after addressing HIGH issues |
+| 50–74% | Needs Significant Work | Do not deploy until CRITICAL/HIGH resolved |
+| **Below 50%** | **Not Production Ready** | **Major remediation required** |
+
+> **Current status: NOT PRODUCTION READY (45.1%).** The codebase is **not uniformly weak** — that is
+> the single most important thing to understand about this number. It contains genuinely
+> above-average work: naming discipline (9/10), SQL injection safety (8/10), secret hygiene (8/10),
+> TypeScript rigour, and a payments path with the best error semantics and test coverage in the repo.
+> The score is dragged down by **operational readiness (34%)** — observability, health checks and
+> failure handling — and by a consistent pattern where **correct techniques were applied
+> per-incident rather than as policy**, leaving near-identical code correct in one file and wrong in
+> the next.
+
+## Category Scoreboard
+
+| Category | Score | % | Status | Dimensions audited |
+|:---------|------:|--:|:------:|:------------------:|
+| **A: Code Structure & Patterns** | 50/100 | 50% | NEEDS WORK | 10 of 11 |
+| **B: Security & Access Control** | 43/80 | 54% | NEEDS WORK | 8 of 8 |
+| **C: Operational Readiness** | 24/70 | **34%** | **FAIL** | 7 of 7 |
+| **D: Quality & Maintainability** | 44/100 | 44% | NEEDS WORK | 10 of 10 |
+| **E: Infrastructure & Hardening** | 24/60 | 40% | NEEDS WORK | 6 of 6 |
+| **TOTAL** | **185/410** | **45.1%** | — | **41 of 42** |
+
+*Category status: PASS ≥70%, NEEDS WORK 40–69%, FAIL <40%.*
+
+**Security at 54% is the most misleading number in this table** and should not be read as "roughly
+half-secure". It averages genuinely strong sub-dimensions (SQL safety 8, secret scanning 8, CORS 7,
+input validation 6) against two that are close to absent (rate limiting 2, auth 3). The security
+posture is *uneven*, not mediocre.
+
+## Dimension Scores
+
+| # | Dimension | Score | # | Dimension | Score |
+|---|-----------|:-----:|---|-----------|:-----:|
+| 29 | Naming Conventions | **9** | 15 | Logging & PII Safety | 5 |
+| 8 | SQL Safety | **8** | 17 | API Documentation | 5 |
+| 37 | Secret Scanning | **8** | 18 | Technical Debt | 5 |
+| 31 | Linting & Code Quality | **7** | 30 | Domain Modeling | 5 |
+| 44 | CORS Configuration | **7** | 34 | License Headers | 5 |
+| 9 | Input Validation | 6 | 42 | Resource Leaks | 5 |
+| 20 | Dependency Management | 6 | 1 | Pagination Standards | 4 |
+| 38 | API Versioning | 6 | 2 | Error Framework | 4 |
+| 3 | Route Organization | 5 | 13 | Configuration Mgmt | 4 |
+| 5 | Runtime Safety | 5 | 14 | Connection Management | 4 |
+| 7 | IDOR & Access Control | 5 | 19 | Testing Coverage | 4 |
+| 21 | Performance Patterns | 4 | 23 | Migration Safety | 4 |
+| 24 | Container Security | 4 | 35 | Nil/Null Safety | 4 |
+| 25 | HTTP Hardening | 5 | 36 | Resilience Patterns | 4 |
+| 32 | Makefile & Dev Tooling | 4 | 41 | Data Encryption at Rest | 4 |
+| 4 | Bootstrap & Init | 3 | 16 | Idempotency | 3 |
+| 6 | Auth Protection | 3 | 22 | Concurrency Safety | 3 |
+| 26 | CI/CD Pipeline | 3 | 27 | Async Reliability | 3 |
+| 39 | Graceful Degradation | 3 | 40 | Caching Patterns | 3 |
+| 11 | Telemetry & Observability | **2** | 12 | Health Checks | **2** |
+| 43 | Rate Limiting | **2** | 28 | Core Dependencies | *N/A* |
+| 33 | Multi-Tenant *(conditional)* | *inactive* | | | |
+
+## Scope & Method
+
+| Property | Value |
+|----------|-------|
+| Dimensions audited | **41 of 42 applicable** |
+| Dimension 28 (Core Dependencies) | **Not audited.** Mandate is `lib-commons v2` in `go.mod` — inapplicable, no Go. Transferable content (pinning, no framework-utility duplication, version minimums) covered by Dimension 20 (6/10). |
+| Dimension 33 (Multi-Tenant) | **Correctly inactive** — single-tenant confirmed at detection |
+| Standards loaded | `sre.md` ✅ (covers PHP/Laravel and TypeScript explicitly) |
+| Standards unavailable | `devops.md` — HTTP 404 on both refs. Dimensions 24, 26 and 32 fall back to general practice, stated in each. |
+| Scoring method | Qualitative band table, informed by the deduction schedule. **The mechanical schedule floors nearly every thoroughly-audited dimension at 0/10** and would render a 41-dimension audit uniformly catastrophic. Raw deduction totals are recorded per dimension so the calibration is reproducible. |
+| Not measured | **No profiling, no `composer audit`.** Performance figures are reasoned from row counts; dependency findings are staleness, not vulnerability. |
+
+## HARD GATE Violations
+
+| # | Dimension | Violation | Location | Standard |
+|---|-----------|-----------|----------|----------|
+| 1 | 11 · Telemetry | **No OpenTelemetry instrumentation at all** — zero `open-telemetry/*` in `composer.lock`, no OTLP exporter, no collector, no resource attributes | `apps/api/composer.json:8-23` | `sre.md` — mandates OTel with `opentelemetry-auto-laravel` for PHP/Laravel |
+| 2 | 12 · Health Checks | **No readiness endpoint exists anywhere in the repo** | absent | `sre.md` — mandates liveness *and* readiness |
+| 3 | 12 · Health Checks | **Liveness probe is not dependency-free** — `/up` runs in the `web` group → `StartSession` → Redis, so it 500s when Redis blips | `apps/api/bootstrap/app.php:20` | `sre.md` — liveness must check no dependencies |
+| 4 | 9 · Input Validation | **One body-consuming endpoint has zero validation** and no byte-budget enforcement (25× storage amplification) | `UploadController.php:45-76` | Every request body must be validated |
+| 5 | 1 · Pagination | **Three mutually incompatible response envelopes** across 63 list endpoints; no shared base class | `AnalyticsController.php:92-96` + 33 bare-`{data}` endpoints | Consistent pagination response structure |
+| 6 | 4 · Bootstrap | **Graceful shutdown configured but defeated** — `stopasgroup` signals the process group at t=0, so the 120s budget never applies | `supervisord.conf:49` | Graceful shutdown required |
+
+*Go-specific gates (lib-commons, lib-auth, mockgen, golangci-lint, Fiber/GORM, `.go` license headers,
+the 17-target Makefile) are **N/A with evidence** and are not counted as violations.*
+
+## Critical Blockers — the eight that actually gate a deploy
+
+38 CRITICAL findings were recorded. These eight are the ones whose failure mode is **data exposure,
+money loss, or silent permanent corruption**; the rest are severe but bounded. Each was **verified by
+the auditor directly against source**, not taken from an explorer.
+
+### CB-1 · Service worker serves one user's private data to the next — *by documented design*
+`apps/web/src/sw.ts:30, :45, :59` · Dimension 40 · **CRITICAL**
+
+Three authenticated, profile-scoped endpoints are `NetworkFirst`-cached under **URL-only keys**:
+`/api/v1/me` (identity, avatar, **every profile the account owns**, feature flags), `/api/v1/feeds/*`
+(**private and followers-only posts**), `/api/v1/notifications` (private activity). `X-Profile-Id` is
+not part of a Cache Storage key and no `Vary` header exists anywhere in the API.
+
+**This is not an oversight.** The `NetworkOnly` guard at `:104-123` carries an 18-line comment that
+correctly and completely diagnoses the mechanism — then states *"The three endpoints deliberately
+cached for offline use are matched by the rules above; runtimeCaching is first-match-wins, so they
+still win."* Commit `6f538d4` **consciously exempted the three most sensitive endpoints in the app.**
+
+**Failure:** shared device, user A closes the tab without logging out (no purge fires). User B opens
+the app; `fetchMe()` on a slow network returns **A's cached `/me`** within the 3s timeout; the store
+sets `status: "authed"` with A's identity and then stamps `X-Profile-Id: A` on every request.
+The purge is best-effort three ways: it no-ops when `serviceWorker.controller` is null, it is wired
+only to `logout()`/`switchProfile()` (**not `login()`, not `register()`, not any 401 path**), and it
+is never awaited.
+
+**Fix:** add `Vary: X-Profile-Id` + `Cache-Control: private, no-store` to authenticated responses in
+one middleware — the Cache API honours `Vary`, so this neutralises the class. Then stop caching `/me`
+at all; the offline value is near zero and the failure mode is "logged in as someone else."
+
+### CB-2 · P0-5 account pre-hijacking is live, and the test suite protects it
+`apps/api/app/Services/AuthService.php:51, :62-63` · Dimension 6 · **CRITICAL**
+
+`User::query()->where('email', $email)->first()` matches on the **email string alone** — no
+`whereNotNull('email_verified_at')`, no check of the provider's `email_verified` claim. Lines 62-63
+then **launder the attacker's unverified account into a verified one** using the victim's OAuth
+assertion. Email verification does not exist anywhere: `User` does not implement `MustVerifyEmail`,
+and `RegisterRequest`'s unique-email rule means the squat also **blocks the victim from registering
+normally**, funnelling them to "Sign in with Google".
+
+`tests/Feature/Auth/SocialAuthTest.php:44-58` asserts `assertAuthenticatedAs($existing)` — **so the
+vulnerability is regression-protected, and fixing it will be reported as a broken test.**
+
+### CB-3 · Three double-charge paths on a live payments system
+`CheckoutController.php:54-58` vs `:238-251`, `:32`, `Order.php:120` · Dimension 16 · **CRITICAL**
+
+All three share one root cause: **`Purchase::firstOrCreate` silently no-ops on the unique index**, so
+a duplicate charge produces no error, no log and no alert.
+1. **Bumps are never ownership-checked.** The `abort_if(Purchase::ownedBy(...))` guard covers the
+   primary product only; `resolveBumps()` filters on visibility and bump-configuration. Buy a product
+   with a bump you already own → charged, receive nothing.
+2. **Stale-tab double payment.** Pending orders are never expired — `STATUS_CANCELLED`/`STATUS_FAILED`
+   are declared and **never assigned anywhere** in the codebase. After the 60-minute reuse window a
+   second payable order is mintable, and both can be paid.
+3. **Genuine duplicates are swallowed.** `markPaid()` never compares the incoming `pf_payment_id` to
+   the stored one, and that column has no unique index. Two real charges → second ITN discarded as
+   "duplicate" → 200 returned, nothing logged.
+
+**Fix, one line to make all three visible:** check `$purchase->wasRecentlyCreated` in `markPaid()` and
+`Log::critical` + flag for refund review when false.
+
+### CB-4 · Every deploy silently corrupts in-flight media
+`supervisord.conf:49` + `ProcessVideoUpload.php:47-53` · Dimension 4 · **CRITICAL**
+
+`stopasgroup=true` makes supervisord `killpg(SIGTERM)` at **t=0**, so ffmpeg dies immediately and the
+120s `stopwaitsecs` budget never applies to it. `->save()` throws; the catch logs a **warning** and
+force-fills `status => STATUS_READY, thumb_path => null`; `handle()` returns normally, so the job is
+**acked successful** — never in `failed_jobs`, never retried. Users receive the untranscoded original
+marked READY, indistinguishable from success. `ProcessAudioUpload` has the identical shape.
+
+### CB-5 · Redis is an un-failovered SPOF on the auth path, and it takes every recovery mechanism with it
+`.env.prod.example:26-28` · Dimension 39 · **CRITICAL**
+
+`CACHE_STORE`, `QUEUE_CONNECTION` and `SESSION_DRIVER` all point at one Redis, and `statefulApi()`
+starts a session on every API request — so Redis dying makes login and **every authenticated read**
+return 500. **The failures are fully correlated:** `withoutOverlapping()` uses the cache store, so the
+scheduler also dies — including `shop:reconcile-orders`, the designed safety net for this exact class
+of failure — and the alert webhook dispatches to the Redis queue, so **the incident is never filed.**
+
+**`config/cache.php:94` already defines a `failover` store and `config/queue.php:89` a `failover`
+connection. Both are unused.** Someone wrote the fix and never wired it up.
+
+### CB-6 · A removed group member keeps reading the live conversation
+`MessageController.php:30`, helper at `:74-77` · Dimension 7 · **CRITICAL-adjacent (rated HIGH)**
+
+`participates()` is explicitly documented *"including having left"* and is the only guard on `index`,
+while every other conversation surface requires `left_at === null` — as does the realtime channel. A
+removed member gets **200 with full history and every message posted after their removal.**
+`MessageTest.php:131` asserts they cannot *send*; nothing asserts they cannot *read*.
+
+### CB-7 · All DM images and private-post media are world-readable
+`MediaService.php:43-45` + `config/filesystems.php:41-46` · Dimension 7 · **CRITICAL-adjacent (rated HIGH)**
+
+Every `Media` row is written to the **public** disk and served by nginx as a static alias — no auth, no
+signature, no expiry, plus `Cache-Control: public, immutable`. The same rows back DM attachments and
+posts by private profiles, so **every block, privacy and leave rule the API enforces evaporates at the
+object URL** — including for a user the sender later blocks.
+
+### CB-8 · The XP economy is farmable and coupon caps are breachable
+`GamificationService.php:67-76`, `CheckoutController.php:104-111` · Dimension 22 · **CRITICAL**
+
+`xp_ledger` has **no unique index**, and both the idempotency guard and the daily cap run **outside**
+the transaction — so two concurrent `award()` calls both insert. The class docblock states the
+invariant *"an award is only ever written once per subject"* and **nothing enforces it.** Separately,
+`redeemed_count < max_redemptions` is read stale and incremented without a lock, so ten concurrent
+buyers on a 99/100 coupon all pass — **real money off real orders.**
+
+## Issue Index
+
+### CRITICAL — 38 total, by dimension
+
+| Dim | Dimension | n | Headline |
+|-----|-----------|:-:|----------|
+| 1 | Pagination | 5 | Unbounded `->get()` on user-growable tables (goals, business needs, purchases, tokens, matchmaking candidates) |
+| 43 | Rate Limiting | 4 | Inline throttles share one bucket per identity; SSR capped at 60/min platform-wide; unindexed search unlimited; `auth` IP-only |
+| 11 | Telemetry | 3 | No OTel; web container gets no env so Sentry is inert; no DSN in the prod template |
+| 16 | Idempotency | 3 | Three double-charge paths (CB-3) |
+| 26 | CI/CD | 3 | Containers recreated before backup+migrate; no code rollback; secrets in the build context |
+| 27 | Async Reliability | 3 | Poison scheduled post → ~4,320 failed rows/day; CRM events lost with no reconciler; realtime events lost on restart |
+| 12 | Health Checks | 2 | No readiness endpoint; 1 of 6 containers has a healthcheck |
+| 22 | Concurrency | 2 | XP farmable; coupon cap breachable (CB-8) |
+| 35 | Null Safety | 2 | Unguarded `activeProfile` on the XP endpoint; `campaign.post` type lies |
+| 36 | Resilience | 2 | Zero frontend timeouts; SSR fetches unbounded |
+| 39 | Graceful Degradation | 2 | Redis SPOF (CB-5); no Redis-independent money path |
+| 40 | Caching | 2 | Cross-user SW cache (CB-1); guard is `sameOrigin`-only |
+| 2, 4, 6, 14, 24 | Error / Bootstrap / Auth / Connections / Container | 1 each | `/me` failure logs everyone out; CB-4; CB-2; unbounded Redis memory; API init runs as root |
+
+### HIGH — 157 total, top dimensions
+
+| Dim | n | Dim | n | Dim | n |
+|-----|:-:|-----|:-:|-----|:-:|
+| 22 Concurrency | 8 | 23 Migrations | 8 | 39 Degradation | 7 |
+| 3 Routes | 6 | 4 Bootstrap | 6 | 19 Testing | 6 |
+| 21 Performance | 6 | 26 CI/CD | 6 | 27 Async | 6 |
+| 41 Encryption | 6 | 43 Rate Limiting | 6 | 2 Error Framework | 5 |
+| 5 Runtime Safety | 5 | 11 Telemetry | 5 | 13 Configuration | 5 |
+| 16 Idempotency | 5 | 42 Resource Leaks | 5 | *(remaining 20 dims)* | 1–4 each |
+
+**MEDIUM: 205. LOW: 159. Total findings: 559.**
+
+## Remediation Roadmap
+
+### Phase 1 — Blocking. Do not deploy until these land.
+
+| # | Fix | Dim | Effort |
+|:-:|-----|-----|:------:|
+| 1 | Add `Vary: X-Profile-Id` + `Cache-Control: private, no-store` middleware; stop caching `/me` in the SW; drop `sameOrigin` from the `/api/` guard; purge on login/register with a page-side fallback | 40 | 4h |
+| 2 | Require `email_verified_at` **and** the provider's verified claim before OAuth linking; delete the back-fill at `:62-63`; **invert `SocialAuthTest.php:44-58`** | 6 | 3h |
+| 3 | `wasRecentlyCreated` check + `Log::critical` in `markPaid()`; ownership-check bumps; expire pending orders; unique index on `pf_payment_id` | 16 | 6h |
+| 4 | Remove `stopasgroup` from `[program:queue]`; re-throw signal-terminated failures; add `failed()` setting `STATUS_FAILED` | 4 | 3h |
+| 5 | Wire the **already-defined** `failover` cache/queue stores; `SESSION_DRIVER=database`; guard `Setting::get`/`Features::resolve` | 39 | 4h |
+| 6 | `participantFor()` instead of `participates()` on message index, + regression test | 7 | 1h |
+| 7 | Split media by sensitivity — DM attachments and non-public post media to the private disk, served through an authorization check | 7 | 8h |
+| 8 | Unique index on `xp_ledger`; move guards inside the transaction; lock + conditional increment on coupon redemption | 22 | 4h |
+| 9 | Bound the 5 unbounded list queries; paginate the public storefront products endpoint | 1 | 4h |
+| 10 | Validate `UploadController::chunk` and enforce the byte budget; add `dimensions:` to the 3 image paths | 9 | 3h |
+
+**Phase 1 total: ~40 hours.**
+
+### Phase 2 — Within one sprint
+
+Reorder `update-vps.sh` to backup → migrate → rollout with an `ERR` trap; add `.dockerignore` at both
+contexts and prune the VPS builder cache; `throttleApi()` + a default limiter (closes 203 gaps) and
+prefix every inline throttle; `trustProxies()` + nginx `real_ip_header` (P0-9); per-account login
+limiter; wire the Sentry DSNs and the 5 missing `NEXT_PUBLIC_*` build args (**restores realtime — and
+fix the Reverb port/vhost mismatch, a second independent break**); `Queue::failing()` → Sentry +
+`queue:prune-failed`; `'after_commit' => true`; neutralise the 3 destructive `down()` migrations;
+`(app)/error.tsx` + chunk-aware hard reload in `global-error.tsx`; ship a `php.ini`
+(`memory_limit`, `upload_max_filesize`); Redis/PDO timeouts; `ViewerRelationships` helper + widen the
+N+1 guard test; `SESSION_SECURE_COOKIE=true`; encrypt backups; root `.gitignore` patterns; add
+`vendor/bin/pint --test` to CI; `composer update --lock`.
+
+### Phase 3 — Within one quarter
+
+Readiness endpoint + healthchecks on all containers (**decouple `/up` from Redis first**); CSP via
+Next.js middleware; OpenTelemetry; correlation IDs; a real policy layer + Larastan level 5; queue
+separation; circuit breakers at the 7 existing funnel methods; the missing indexes migration; convert
+the `(app)` layout to a Server Component; frontend test runner; fix the status-endpoint envelope so the
+maintenance banner works; retention pruning for `activity_logs`/`consents`/`failed_jobs`.
+
+### Phase 4 — Backlog
+
+TTL/invalidation cleanups, naming normalisation (`media_ids` → `media_ulids`), boolean prefix
+consistency, dead-code removal, `noUncheckedIndexedAccess`, LICENSE file and copyright holder,
+`THIRD-PARTY-NOTICES.md`, centralising the `/api/v1` segment.
+
+## Standards Compliance Cross-Reference
+
+| Standard | Status | Notes |
+|----------|:------:|-------|
+| `sre.md` — Health Checks | **FAIL** | No readiness endpoint; liveness not dependency-free |
+| `sre.md` — OpenTelemetry | **FAIL** | No instrumentation at all; PHP/Laravel section explicitly applies |
+| `sre.md` — Structured JSON logging + correlation IDs | **FAIL** | `json` channel exists but is unreachable in production; no correlation ID anywhere |
+| `sre.md` — Trace sampling (10% prod) | **FAIL** | Sampling hardcoded to 0.0 |
+| `devops.md` — Containers / CI / Makefile | **UNVERIFIED** | Standard returned HTTP 404; audited against CIS Docker Benchmark and general practice, stated per dimension |
+| Go-specific mandates | **N/A** | lib-commons, lib-auth, mockgen, golangci-lint, Fiber/GORM/squirrel, `.go` headers, 17-target Makefile — no Go in this repo; each marked N/A with evidence |
+
+## The pattern worth naming
+
+Across 41 dimensions one theme recurs often enough to be the most actionable finding in this report:
+**the correct technique is almost always already present somewhere in the codebase, applied once, and
+not made policy.**
+
+- `PollVoteService` guards its decrement in SQL; **seven other sites guard it with a stale in-memory read.**
+- `ViewerReactions` is an exemplary bulk-hydration helper; **the profile-relationship N+1 sits beside it,
+  unfixed, and the query-count test that would catch it scopes itself to the wrong tables.**
+- `RecomputePostScore` is dispatched `->afterCommit()` at all three sites; **the notifications on the
+  same call path are not.**
+- `CourseController` writes `$product->store?->is_active`; **`ShopController` writes the same check
+  without the null-safe operator, on a public URL.**
+- 23 of 24 controllers guard `activeProfile`; **the 24th has a `@var Profile` docblock hiding that it doesn't.**
+- `failover` cache and queue stores are **defined in config and wired to nothing.**
+- `laravel/pint` is a dependency that **runs nowhere**.
+- The shutdown-budget invariant is documented in prose and **holds for only one of the two queue drivers.**
+
+This is not a knowledge problem. Every fix above already exists in the repo as a working example.
+The highest-leverage investment is not any single fix — it is **making the existing good patterns
+enforceable**: Larastan level 5, `Model::preventLazyLoading`, a `Vary` middleware, an architectural
+test asserting every model-bound route authorizes, and widening the N+1 guard's table list. Those five
+mechanically prevent most of the 559 findings from recurring.
+
+---
+
+## Per-Dimension Findings
+
+### Batch 1
 
 ### Dimension 4: Bootstrap & Initialization
 
@@ -3238,50 +3562,6 @@ explicitly supports) and fix the name/description.
 
 ---
 
-## ⚠ AUDIT INCOMPLETE — Batch 4/5 truncated by an API session limit
-
-**This report is NOT a complete 43-dimension audit and must not be read as one.** At
-2026-08-07T~17:00 (Africa/Johannesburg) the session hit its API usage limit and **five Batch 4
-explorers were terminated mid-run**. Batch 5 was never launched.
-
-### Completed: 35 of 43 dimensions
-
-Batch 1 (10): 1, 2, 3, 4, 5, 6, 7, 8, 9, 11 · Batch 2 (9): 12, 13, 14, 15, 16, 17, 18, 19, 20 ·
-Batch 3 (9): 21, 22, 23, 24, 25, 26, 27, 29, 30 · Batch 4 (6): 31, 32, 34, 35, 36, 41 · Batch 5 (1): 44
-
-### NOT audited: 8 dimensions
-
-| # | Dimension | Status |
-|---|-----------|--------|
-| 28 | Core Dependencies & Frameworks | **Not launched.** The mandate (lib-commons v2 in `go.mod`) is Go-specific and inapplicable; its transferable content — version pinning, no custom duplication of framework utilities, framework minimums — was **covered by Dimension 20**, which scored 6/10. Recorded here rather than silently dropped. |
-| 37 | Secret Scanning | **Terminated** |
-| 38 | API Versioning | **Terminated** |
-| 39 | Graceful Degradation | **Terminated** |
-| 40 | Caching Patterns | **Terminated** |
-| 42 | Resource Leak Prevention | **Terminated** |
-| 43 | Rate Limiting | Never launched (Batch 5) |
-| 33 | Multi-Tenant *(conditional)* | Correctly inactive — single-tenant confirmed at detection |
-
-### Consequence for scoring
-
-**No overall score, category scoreboard, or readiness classification is produced in this revision.**
-Computing a percentage over 31 of 43 dimensions and presenting it against the 430-point scale would
-misrepresent both the numerator and the denominator. The per-dimension scores above stand on their own
-evidence; the aggregate does not exist yet.
-
-Partial evidence for two of the missing dimensions was nonetheless gathered incidentally and is
-recorded in the dimensions that found it — **43 (Rate Limiting)**: no `throttleApi()` and ~200
-unthrottled routes (Dim 3 H2), IP-keyed limiters defeated by Cloudflare with no `trustProxies()`
-(Dim 6 H3), websocket rate limiting off by default (Dim 13 H5). **44 (CORS)**: single env-driven
-origin, empty `allowed_origins_patterns`, no wildcard-with-credentials, fails safe on a missing
-`FRONTEND_URL` (Dim 25). Neither is a substitute for the dedicated dimension.
-
-**To resume:** re-run the outstanding 11 dimensions and append them, then generate the Executive
-Summary, Category Scoreboard, HARD GATE table, Issue Index, Remediation Roadmap, Standards
-Compliance Cross-Reference and the HTML dashboard — none of which exist yet.
-
----
-
 ### Dimension 36: Resilience Patterns
 
 | Property | Value |
@@ -3393,6 +3673,8 @@ the 5s Nominatim call's real worst case is 15s.
 
 ---
 
+---
+
 ### Dimension 31: Linting & Code Quality
 
 | Property | Value |
@@ -3480,6 +3762,8 @@ an oversight.
 the first-run reformat as its own commit so it never pollutes a feature PR. If only one thing is done
 in this dimension, do that; PHPStan/Larastan has a lower marginal return here than usual given one
 unused import in 511 files and zero unreferenced service classes.
+
+---
 
 ---
 
@@ -3604,6 +3888,8 @@ correctly — a DRY issue, not a null-safety one); two appropriately-paranoid de
 
 ---
 
+---
+
 ## Batch 5 Results
 
 ### Dimension 44: CORS Configuration
@@ -3698,3 +3984,721 @@ is already fully trusted with cookies. This only becomes leverage if `allowed_or
 
 ---
 
+### Dimension 39: Graceful Degradation
+
+| Property | Value |
+|----------|-------|
+| **Score** | **3/10** (raw deductions −20.75) |
+| **Status** | FAIL |
+| **Issues Found** | 2 Critical, 7 High, 7 Medium, 3 Low |
+
+**Summary:** The pervasive theme is that **the app degrades competently and tells almost nobody.** The
+PayFast ITN path is genuinely excellent and should be the template for the rest of the codebase, all
+four null drivers fail in the correct direction, and the feature-flag system is well built. But **Redis
+is an un-failovered single point of failure on the authentication path**, an API outage is presented to
+the user as "you are signed out", and **the single mechanism built for announcing degradation is dead
+code.**
+
+- Critical-path fallback coverage: **2 of 7**
+- Feature flags: **yes, real kill switches** (11 flags, server + client enforced, no deploy needed) —
+  **but flag resolution itself requires Redis**
+- Offline support: **partially real, partly non-functional**
+
+#### CRITICAL
+
+- **C1: Redis is an un-failovered SPOF on the auth path.** `.env.prod.example:26-28` puts `CACHE_STORE`,
+  `QUEUE_CONNECTION` **and** `SESSION_DRIVER` all on Redis, and `statefulApi()` starts a session on
+  every API request — so `redis-server` dying makes login and **every authenticated read** return 500.
+  **The remarkable part: `config/cache.php:94` already defines a `failover` store and
+  `config/queue.php:89` a `failover` connection. Both are unused.** The fix is largely configuration
+  that someone already wrote.
+- **C2: The money path has no Redis-independent route.** `shop/checkout` needs Redis twice — `throttle:checkout`
+  and the session. A blip during checkout produces a 500 that the client converts to "signed out"
+  (see H2), so **the buyer loses their basket with no explanation.** The ITN side is correctly hardened;
+  the initiation side is not.
+
+#### HIGH
+
+- **H2: Any API failure is presented to the user as "you are signed out."** `client.ts:92` lets network
+  `TypeError`s escape un-normalised, and `auth-store.ts:116-125` catches **everything** — network error,
+  500, 503, 419 — and sets `status: "guest"`, after which the layout hard-redirects to `/login`.
+  **A backend outage is indistinguishable from a logout, and the user's instinct — re-enter credentials
+  — also fails.**
+- **H3: The only user-facing degradation announcement is dead code.** `StatusController.php:16-20`
+  returns its payload **unwrapped** (confirmed by `SettingsTest.php:36-38` asserting top-level paths),
+  while both consumers read a `data` envelope. Both throw `TypeError` inside `.then()`, and both are
+  swallowed by a fail-silent `.catch()`. **Net effect: the maintenance banner can never appear**, and
+  the registration gate silently fails open client-side. The banner is also mounted only inside the
+  authed shell, so even once fixed it could never warn guests or users at the login screen.
+- **H4: The PWA offline fallback never renders.** `sw.ts:126-134` registers `/~offline` via
+  `fallbacks.entries`, which Serwist resolves through `matchPrecache()` — but `@serwist/next`'s webpack
+  path precaches only `public/**` plus JS/CSS assets, **no HTML routes**. Compounded by
+  `layout.tsx:4` calling cookie-backed `getLocale()`, so no route is prerendered at all. **The
+  carefully written `~offline/page.tsx` is unreachable; users get the browser's offline error.**
+- **H5: Feature-flag kill switches are unusable during the incident they exist for.** `Features::resolve`
+  → `Setting::get` → `Cache::rememberForever` with no guard, so `EnsureFeatureEnabled` throws **500
+  instead of its intended 404** when Redis is down — and the Filament page you'd use to flip a switch is
+  itself Redis-session-backed. **The switchboard is only available while the platform is healthy.**
+- **H6: Going live is all-or-nothing on Mux** — `->throw()` uncaught at `LiveSessionController.php:87`
+  gives the host a raw 500 mid-broadcast-setup, while `deleteLiveStream` **is** correctly guarded.
+  Inconsistent within one class.
+- **H7: Redis down disables every recovery mechanism simultaneously.** `withoutOverlapping()` on all six
+  scheduled tasks uses the cache store, so the whole scheduler throws — **including
+  `shop:reconcile-orders`, the designed safety net for exactly this class of failure.** And
+  `AlertWebhookController` dispatches to the Redis queue, so **the incident is never filed.**
+  The failure modes are fully correlated.
+- **H8: One container, four responsibilities, no prod health gating** — php-fpm + 2 queue workers +
+  scheduler + Reverb share one container, and neither `api`, `web` nor `redis` defines a healthcheck.
+
+#### MEDIUM
+
+- **M9** Zero `error.tsx`/`not-found.tsx` anywhere, so a render throw escalates past every layout to
+  `global-error.tsx`, which **replaces the entire shell** — the opposite of partial degradation.
+  Data-fetch errors *are* handled well per-component (24 files with a `phase === "error"` retry state),
+  so the gap is specifically render-time crashes.
+- **M10: Guests are redirected to a page that is empty by construction.** `public-feed.ts` calls
+  `/api/v1/public/feed` and `/public/business/directory`, **neither of which is routed** — the
+  catch-alls return `[]`, so Explore always renders empty. And the layout sends users there on any auth
+  failure. **The "graceful degradation" comment masks a permanently broken surface.**
+- **M11** `GeocodingService.php:46,93` reads the cache **outside** its try/catch, so a Redis outage turns
+  a documented never-throws helper into a 500.
+- **M12** No maintenance mode during deploys, and the banner that would cover it is broken (H3).
+- **M13** No branded 502 — nginx has no `error_page` directives.
+- **M14** AI degradation is invisible — the response carries no marker, so a user cannot tell a provider
+  outage from the real coach.
+- **M15** No offline write path — no `BackgroundSyncPlugin`, no outbox.
+
+#### LOW
+
+No degraded-state indicators at all (no `navigator.onLine`, no online/offline listeners); `/up` is a
+liveness lie that returns 200 while MySQL *and* Redis are down; `Setting::set` is non-atomic across
+stores, and `FeatureFlags::save` loops per flag so a mid-loop failure **half-applies the switchboard**.
+
+#### What Was Done Well
+
+- **The PayFast ITN path is genuinely excellent and should be the template for everything else** —
+  `PaymentGatewayUnavailable` separates "invalid notification" from "couldn't ask", with a docblock
+  naming the exact bug that collapsing them causes; idempotent `markPaid()`; side effects deliberately
+  swallowed post-commit; `receipts_sent_at` as an explicit recovery marker; and `ReconcileOrders` which
+  repairs what it can and **refuses to guess** on stuck-pending orders, returning non-zero so cron can
+  alert. **That judgement — "reporting a real unknown beats silently pretending it's resolved" — is the
+  right instinct.**
+- **All four null drivers fail in the correct direction** — money and streaming fail *closed* with a
+  clear 422; AI and issue-tracking degrade *open* with useful output.
+- **The feature-flag system is well built** — single registry serving both the server gate and the
+  `/me` payload, super-admin only, and `useFeature` defaults to `true` so surfaces don't flash hidden.
+- **The service-worker `/api/` NetworkOnly rule** with its comment about `X-Profile-Id` not being part
+  of the cache key, plus an **allow-list-not-deny-list** purge — exactly the right reasoning about
+  *safe* stale-serving, deliberately limited to `/me`, feeds and notifications.
+- **Home degrades partially, not wholly** — each card gated independently, self-hiding when empty.
+- `IntegrationSettingsProvider.boot()` falls back to env rather than bricking boot.
+
+#### Top recommendation
+
+**Break the Redis SPOF using the failover stores already defined in config** — `SESSION_DRIVER=database`,
+`CACHE_STORE=failover`, `QUEUE_CONNECTION=failover`. **This single change downgrades C1, C2, H5 and H7
+from "total outage" to "slow."**
+
+---
+
+### Dimension 40: Caching Patterns
+
+| Property | Value |
+|----------|-------|
+| **Score** | **3/10** (raw deductions −13.75) |
+| **Status** | FAIL |
+| **Issues Found** | 2 Critical, 3 High, 5 Medium, 3 Low |
+
+**Summary:** Server-side cache scoping is **clean — no cross-user leak found in Redis**, and every
+genuinely per-user key includes the profile ulid. The `GeocodingService` cache is a model
+implementation. **The CRITICAL findings are both in the service worker**, and the first is the single
+most serious finding in this entire audit.
+
+- `Cache::` sites: **31** | distinct logical caches: **13** | no-TTL: **2** (both `Setting`)
+- Cached reads with **no write-path invalidation: 4**
+- **Service-worker verdict: INCOMPLETE — a cross-user vector remains, by documented design**
+
+#### CRITICAL
+
+**C1: The service worker caches three authenticated, profile-scoped endpoints under URL-only keys.**
+`apps/web/src/sw.ts:30` (`/api/v1/me`), `:45` (`/api/v1/feeds/*`), `:59` (`/api/v1/notifications`) —
+**verified directly by the auditor.**
+
+**The framing matters, and it is not "the fix missed them."** The `NetworkOnly` guard at `:104-123`
+carries an 18-line comment that **correctly and completely diagnoses the exact mechanism**: that
+profile scoping travels in the `X-Profile-Id` *header*, which is not part of a Cache Storage key, so
+identical keys across users "could then serve the previous user's private data to the next one." It
+then states: *"The three endpoints deliberately cached for offline use are matched by the rules above;
+runtimeCaching is first-match-wins, so they still win."*
+
+**So `6f538d4` consciously exempted them, with the reasoning written down. The defect is a design
+decision that is wrong for these three specifically — because they are the most sensitive endpoints in
+the app, not the least:**
+- `/api/v1/me` — identity itself: name, handle, avatar, **every profile the account owns**, feature flags
+- `/api/v1/feeds/*` — **private and followers-only posts**, filtered per viewer
+- `/api/v1/notifications` — private activity
+
+`maxEntries: 4` on `sbh-api-me` means effectively one entry: **the last user's identity.**
+
+**Exploit path:** shared device; user A closes the tab without logging out, so no purge fires. User B
+opens the app; `fetchMe()` issues `GET /api/v1/me`; `NetworkFirst` with `networkTimeoutSeconds: 3` on a
+slow network returns **A's cached `/me`**; the store sets `status: "authed"` with A's user and profile
+list, then stamps `X-Profile-Id: A` onto every subsequent request.
+
+**The only mitigation is best-effort in three separate ways:** (1) it uses
+`serviceWorker?.controller?.postMessage`, which **silently no-ops when there is no controller** (first
+navigation, hard reload, SW updating) with no page-side `caches.delete()` fallback; (2) it is wired
+only to `logout()` and `switchProfile()` — **not `login()`, not `register()`, and not any 401/session-expiry
+path** (and `client.ts` has no 401 handler at all); (3) it is fire-and-forget and never awaited.
+
+**C2: The `NetworkOnly` guard is `sameOrigin`-only, and `defaultCache` ends in a cross-origin
+`NetworkFirst` catch-all.** `sw.ts:120-121` is `sameOrigin && url.pathname.startsWith("/api/")`, while
+`defaultCache`'s penultimate rule caches any non-same-origin GET under URL-only keys. **The moment the
+API moves to a different origin, every authenticated API GET is cached again** — the exact leak the
+commit set out to fix. This is not hypothetical: `NEXT_PUBLIC_API_URL` defaults to a cross-origin
+value, and `sw.ts:29`'s own comment says the `/me` rule "matches the API host **whether same-origin or
+not**" — the author expected cross-origin. **Today's deploy is safe only by accident of topology.**
+
+#### HIGH
+
+- **H1: `business:categories` — no invalidation on any write path.** Neither Filament page nor the model
+  forgets the key, so an admin renaming a category serves stale data for up to an hour. **Confirmed by
+  the test suite having to forget it manually.** Compounded client-side by a **module-level cache with
+  no TTL and no invalidation**, so an open tab never sees the change at all.
+- **H2: `topics:tree` — no invalidation, and the counters inside it are written on hot paths.** Follow
+  and unfollow increment `followers_count`, and post publish/delete move `posts_count`, none of which
+  bust the key. **`is_following` *is* layered per-request, so the toggle looks right while the number
+  lies — the most confusing possible failure.** Also confirmed by a manual bust in the tests.
+- **H3: Blocking someone does not evict them from your cached business matches.** `forget()` is called
+  only from need create/update/delete — nothing in the block path — so **a profile you just blocked
+  keeps appearing in your matches for up to 5 minutes. A safety guarantee expressed through a cache
+  that the safety action cannot reach.**
+
+#### MEDIUM
+
+- **M1: No `Cache-Control` or `Vary` on any API response.** Nothing declares `Vary: X-Profile-Id` even
+  though the middleware makes the body depend on it. **Adding it is the single highest-leverage fix
+  here** — honoured by the Cache API, the browser HTTP cache, and any future CDN, which would neutralise
+  C1 even if a future rule caches something it shouldn't.
+- **M2** Eloquent models serialized into Redis in three places — carrying `$hidden` values and
+  rehydrated without `refresh()`, so a cast/column change unserializes stale shapes.
+- **M3** `Cache::flush()` is safe **only because of an implicit Redis DB split** — the correctness of
+  "master reset doesn't log everyone out or drop the queue" rests on two **unset** env vars keeping
+  their framework defaults.
+- **M4** Three different TTL idioms, and values that don't track volatility (topic tree 10 min vs
+  categories 60 min, where categories change *less* often).
+- **M5** The purge nukes the media-thumbnail cache on every profile switch — a justified exception,
+  since `/storage/` media is public-by-URL.
+
+#### LOW
+
+`geo:rev:last` is a global throttle token in a flushable store; `seen-day:`/`shop-seen-day:` are
+uncapped read-modify-write arrays where concurrent batches lose each other's writes (undercounting, not
+a leak); `switchProfile` is synchronous while its purge is not.
+
+#### What Was Done Well
+
+- **No server-side cross-user leak.** Every genuinely per-user cache includes the profile ulid.
+  **The Redis layer is clean on scoping.**
+- **Viewer-dependent data is deliberately kept outside the cached blob** — `topics:tree` caches the
+  viewer-independent tree and layers `is_following` per request; the leaderboard caches only the public
+  top-50 and computes the viewer's own row outside it. **This decomposition is exactly right and is what
+  keeps those two from being CRITICAL.**
+- **`GeocodingService` is a model third-party cache** — 30-day TTL, coordinate rounding for hit rate,
+  `Cache::lock` to serialise outbound calls, **a double-check of the cache after acquiring the lock**,
+  `LockTimeoutException` handled, `finally { release }`. The one place a lock was used, used correctly.
+- **All dedupe caches fail open** — a miss over-counts a view rather than blocking the request.
+- **The SW purge as an allow-list rather than a deny-list is the correct architecture**, and the comment
+  explaining why the deny-list failed is genuinely valuable. **The reasoning is right; the boundary was
+  drawn in the wrong place.**
+- **Next.js cache usage is conservative and correct** — the only `revalidate` sites hit unauthenticated
+  public endpoints, with the sitemap's TTL deliberately matched to the API side. No `use cache`, no
+  `force-cache` on authenticated fetches. Nothing to fix.
+
+#### On a Redis flush
+
+Sessions and queues survive (separate DB), so nobody is logged out. But `seen:` sets vanish so users
+re-see scrolled posts, and `ad-imp:` dedupe flags vanish so **impressions double-count — analytics
+inflation and, for budgeted campaigns, real CPI double-billing.**
+
+---
+
+### Dimension 38: API Versioning
+
+| Property | Value |
+|----------|-------|
+| **Score** | **6/10** (raw deductions −4.25) |
+| **Status** | PASS (marginal) |
+| **Issues Found** | 0 Critical, 1 High, 2 Medium, 2 Low |
+
+**Summary:** Versioning coverage is **structurally guaranteed rather than a matter of discipline** —
+`bootstrap/app.php:21-25` prefixes an entire route file, so **all 267 routes are versioned (100%)** and
+there is no way to add a route and forget. `routes/api.php` is deliberately emptied with a pointer
+comment, closing the obvious loophole, and a grep of `apps/api/app` for route registration returns
+**zero** hits. The absence of Sunset/Deprecation machinery is **the correct call, not a gap** — a
+deprecation window exists to give third parties time to migrate, and there are none. **The real risk is
+PWA staleness, and it is unmitigated.**
+
+- Strategy: URI path, single version | versioned: **267/267** | unversioned: framework-owned only
+- Breaking changes inside v1: **1 field rename + 1 validation narrowing** out of 39 resource commits
+
+#### HIGH
+
+**H1: `skipWaiting` replaces the service worker but nothing reloads the page.** `sw.ts:23-24` sets
+`skipWaiting: true` + `clientsClaim: true`, so a new SW activates immediately and Serwist drops the old
+precache — **but there is no `controllerchange` handler, no `updatefound` listener, no version
+handshake, and no reload prompt anywhere.** Combined with `display: "standalone"`, a resident installed
+PWA is precisely the client that stays open for days without a hard reload. The sequence: deploy lands →
+old bundle's chunks are deleted from cache *and* gone from the replaced container → the tab keeps
+executing old JS against a changed API → a lazy `import()` 404s → **ChunkLoadError** → `global-error.tsx`
+offers "Try again" wired to `reset()`, **a React re-render that cannot fix a missing chunk, so it
+re-throws.** The user is stuck in a loop until they manually kill the app.
+Also: `/_next/static/**.js` is CacheFirst with `maxEntries: 64`, so **LRU eviction can produce a
+ChunkLoadError during normal use with no deploy involved at all.**
+
+#### MEDIUM
+
+- **M1: Cached API bodies can be up to 24 h older than the client reading them** — the three
+  NetworkFirst rules use `maxAgeSeconds: 24*60*60` with a 3-second network timeout, so **new client code
+  can be handed a pre-deploy response body**. `/api/v1/me` carries the feature-flag map. **This is
+  Dimension 40 C1 reached from the opposite direction** — that dimension found old data served to the
+  wrong *user*; this one finds old data served to new *code*.
+- **M2: A field rename shipped inside stable v1** — `avatar_path` → `avatar_url` and
+  `cover_path` → `cover_url` on the most-consumed resource, **with a semantic change layered on
+  (relative path → absolute URL)** and no alias retained. Harmless in the pre-launch window it landed
+  in, and the commit *is* genuinely lockstep (resource + `types.ts` + both consumers in one commit) —
+  but nothing in CI or docs stops the same edit landing the week after launch.
+
+#### LOW
+
+Validation narrowed inside v1 (`max:10` → `in:en,bn,ar,es,fr`) — security-motivated and defensible;
+`/api/v1` hardcoded at **273 call sites across 114 files** plus 3 SW matchers, so a future v2 is a
+114-file sed rather than a one-constant change — cheap to centralise now.
+
+#### What Was Done Well
+
+- **Single-point version registration makes 100% coverage structural**, not disciplinary.
+- **Zero route definitions outside the route files** — no provider or package smuggles in an unversioned endpoint.
+- **The unversioned set is exactly the framework-owned set** (health, CSRF, broadcast auth, Filament,
+  static media, Sentry tunnel), and nginx's allowlist documents the boundary explicitly.
+- **Additive-by-default resource evolution** — across 39 commits, all but one are pure additions,
+  `whenLoaded` guards, or docblock cleanups, and request-validation changes overwhelmingly **loosen**
+  rather than tighten.
+- **Lockstep is real, not aspirational** — one commit changes resource, types and both consumers; one
+  command rebuilds both services. **This is why skipping a deprecation policy is right here** — it
+  should just be written down as a deliberate decision rather than left implicit.
+- **PWA caching is correct in every dimension except this finding** — documents and RSC payloads are
+  NetworkFirst so reloads self-heal, immutable hashed assets are CacheFirst, and **there is no service
+  worker at all in dev**, avoiding the classic "stale SW poisons local development" trap.
+
+#### Top recommendation
+
+**Make `global-error.tsx` hard-reload on chunk failures** — detect `ChunkLoadError` and call
+`window.location.reload()` instead of `reset()`. **This single change converts the stuck-loop scenario
+into a self-healing one and is the highest value-per-line fix available.**
+
+---
+
+### Dimension 43: Rate Limiting
+
+| Property | Value |
+|----------|-------|
+| **Score** | **2/10** (raw deductions −26.25) |
+| **Status** | FAIL |
+| **Issues Found** | 4 Critical, 6 High, 8 Medium, 5 Low |
+| **Verification caveat** | `vendor/` is absent, so framework-internal claims rest on `laravel/framework v12.63.0` semantics (pinned in `composer.lock`) rather than local source reads. Everything else is read from the repo. |
+
+**Summary:** **Coverage is 48 of 251 route definitions (19.1%) — 203 routes are unlimited.** But the
+single most important thing is **right**: 8 of the 9 named limiters key on
+`$request->user()?->id ?: $request->ip()`, so they are **genuinely per-account and entirely unaffected
+by the Cloudflare IP-collapse problem.** The failure is concentrated in the `auth` limiter, the inline
+numeric throttles, and the 203 uncovered routes.
+
+#### Correction to an earlier characterisation in this report
+
+Earlier dimensions described IP-keyed limiters as broadly "defeated by Cloudflare, one shared bucket
+for all users." **That is accurate only for the `auth` limiter (8 routes) and the 7 unauthenticated
+inline routes.** The other 8 named limiters — `engagement`, `comments`, `messages`, `reports`,
+`suggest-topics`, `coach`, `uploads`, `checkout` — are per-account for authenticated traffic and are
+**not** affected. The narrower statement is the correct one.
+
+Also verified: **middleware ordering is correct by construction.** No `$middlewarePriority` override
+exists, so Laravel's default puts `AuthenticatesRequests` before `ThrottleRequests` and
+`$request->user()` is populated when the limiter closure runs. **Had someone "tidied" the priority list,
+every authenticated limiter would silently degrade to IP-keyed** — worth an assertion test to lock in.
+
+#### CRITICAL
+
+**C1: All inline numeric throttles share one bucket per identity.** `throttle:60,1`, `throttle:120,1`
+and `throttle:20,1` are passed **no 5th `$prefix` argument**, so the cache key derives purely from
+`resolveRequestSignature()` — which contains **no route, URI or limit**. So all 6 authenticated
+inline-throttled routes hit **the same counter**, each checked against its own ceiling:
+- `GET geo/reverse` (limit 20) is **starved by** `POST ads/track` (limit 120) — 20 ad impressions and
+  reverse-geocoding starts 429ing.
+- On the guest side, **`POST shop/payfast/itn` shares a bucket with the 4 `public/*` SSR routes** —
+  **a payment ITN can be 429'd by SEO crawl traffic.**
+
+**C2: `GET /api/v1/public/*` is a 60/min cap for the entire site's SSR.** Those endpoints are fetched
+**server-side** from the `web` container, so they egress through Cloudflare and arrive with one edge IP
+→ **60 requests/minute total for all profile pages, post pages and the sitemap, platform-wide** — and
+shared with the webhooks per C1. This throttles SEO crawling and every cold page load, not per visitor.
+
+**C3: `GET search/posts` is an unindexable full-table scan with zero rate limit.**
+`LOWER(body) LIKE '%term%'` on the largest table with `whereHas` and full eager-loading — **the code
+comment itself acknowledges Scout can't back it.** Companions, also unthrottled: `GET search`,
+`GET search/profiles` (leading-wildcard `LOWER(name) LIKE`), and `GET business/directory`, which
+**loads every matching id into PHP memory before paginating.**
+
+**C4: The `auth` limiter is IP-only, so it is simultaneously ineffective and a self-DoS.**
+*Brute force:* **no per-email or per-account counter anywhere** — `LoginController::login()` does a bare
+`Hash::check` with no `RateLimiter` call, no lockout, no failed-attempt tracking, and **logs only
+successes**. Credential stuffing distributed across CF POPs is unbounded per victim account.
+*Self-DoS:* 5/min is shared by everyone on that edge, and it guards **account deletion and token
+revocation** as well as login. **An attacker who steals a token can spam login to keep the victim from
+revoking it.**
+
+#### HIGH
+
+- **H1: No graceful degradation — a Redis outage 500s every throttled route.** A `failover` store exists
+  but is **wired to nothing**, and its chain is `database → array` — **it does not even include redis as
+  its primary.** Current behaviour is "500", which is neither fail-open nor fail-closed.
+- **H2: All media/image write paths are unthrottled** — `POST media`, `POST posts`, avatar, cover, and
+  **`POST uploads/{upload}/complete`**. So chunk *submission* is capped at 30/min while **chunk
+  *assembly* — the expensive half — is not. That inverts the cost curve.
+- **H3: The limiter is on the wrong endpoint of the geo pair.** `GET geo/nearby-users` runs a
+  geohash OR-chain plus **two** full haversine evaluations and an unindexable `ORDER BY distance_km`
+  with `radius_km` up to 100 — **unthrottled** — while the *cheap, cached* `geo/reverse` got the 20/min cap.
+- **H4: `GET geo/reverse` blocks a php-fpm worker for up to 4 seconds** — it blocks on a cache lock for
+  3s then `usleep`s up to 1000 ms **while holding the lock, inside the request cycle.** N concurrent
+  cache-miss coordinates serialise at 1/sec and pin N of the 5 workers.
+- **H5: The AI coach has no per-account daily or spend ceiling** — 15/min ≈ **21,600 calls/day per
+  account**, with no token budget or monthly cap. And **`POST me/profiles` has no throttle and no
+  profile-count cap**, so an account can mint unlimited profiles and multiply the daily-brief AI spend.
+- **H6: The Filament admin panel has no route-level rate limiting** — so `POST /livewire/update` (every
+  table filter, sort, search and bulk action) is unlimited for any authenticated admin, and the login
+  lockout is IP-keyed and therefore also Cloudflare-collapsed.
+
+#### MEDIUM
+
+`GET me/export` unthrottled (full dataset, no pagination); 6 analytics endpoints unthrottled with a
+caller-supplied `days` window and no caching; **all 7 feed endpoints unthrottled**; 4 ranking/matching
+endpoints unthrottled; **`throttleWithRedis()` not enabled**, so the limiter is non-atomic and every
+ceiling can be overshot under concurrency — **most consequential for `checkout` at 12/min, which the
+plan already relies on as the only double-submit mitigation**; Reverb rate limiting disabled with
+`allowed_origins: ['*']` and `max_connections` unset; bulk endpoints unthrottled; **message *reads* and
+conversation creation unthrottled while message *writes* are capped**.
+
+#### LOW
+
+429 body never localised despite 5 shipped locales and `SetLocale` on all API routes; **the client
+ignores `Retry-After` entirely** (zero matches for `429`/`Retry-After` in `apps/web`) though the
+419-retry pattern was available and not applied; `?:` instead of `??` in every key expression; **only 2
+429 assertions in the whole suite**, so 7 of 9 named limiters and all 13 inline attachments are
+untested; signed download rate-unbounded within its signature window.
+
+#### What Was Done Well
+
+- **The named limiters are genuinely per-account, not per-IP** — the single most important thing to get
+  right, and it is right.
+- **Correct backend and isolation in production** — Redis on a dedicated cache DB separate from queues
+  and sessions, with a key prefix, so buckets are shared across all php-fpm workers and queue processes.
+- **The limiter names encode intent and the reasoning is documented inline** — e.g. *"a single account
+  could otherwise exhaust the storage volume"* and *"cap spam that would create unbounded orders and
+  fan out a webhook per call."* Rare and genuinely useful.
+- **Grouping instead of repetition** — one `throttle:engagement` group covers 13 reaction/vote routes,
+  so no route drifts out.
+- **Money and AI paths were prioritised** — every checkout/enrolment write plus the coach and topic
+  suggester carry limiters. **The right *categories* were identified**, even where ceilings are generous.
+- **`Retry-After` and the full `X-RateLimit-*` set ship for free** because no custom 429 renderer was
+  written. **Restraint paid off.**
+- **The team already found the two worst issues** — P0-9 and P1-7 in the plan, with a `curl` reproduction
+  and the exact nginx fix. Notably **P0-9 records that the original audit rated it "latent" on a wrong
+  assumption and was corrected** — that intellectual honesty in an internal doc is worth more than the fix.
+
+---
+
+### Dimension 42: Resource Leak Prevention
+
+| Property | Value |
+|----------|-------|
+| **Score** | **5/10** (raw deductions −10.75) |
+| **Status** | WARN |
+| **Issues Found** | 0 Critical, 5 High, 3 Medium, 7 Low |
+
+**Summary:** **No CRITICAL findings — no path exhausts file descriptors or connections under normal
+load.** Every `fopen`/`readStream` in app code is closed (3/3), all 6 outbound HTTP calls are
+timeout-bounded, **zero static caches or unbounded accumulators exist in worker code**, and 7/7
+observers, 6/6 listeners and 3/3 intervals are cleaned up. The real exposure is **memory** (the image
+pipeline against an un-shipped 128M limit) and **Echo subscription hygiene**.
+
+#### HIGH
+
+- **H1: Echo private channels are never left, and `destroyEcho()` is dead code.**
+  `useEchoPrivateEvents` cleanup calls `stopListening()` but **never `echo.leave(channel)`** — unlike
+  its three sibling hooks, all of which do. And `destroyEcho()` is exported, documented "e.g. on
+  logout", and **never called anywhere.** So every profile switch or re-login leaves
+  `private-profile.OLD_ULID` permanently subscribed on both client and Reverb server.
+  **Beyond the leak: because the socket is never torn down at logout, a subsequent user on the same tab
+  inherits a live authorized subscription to the previous account's `profile.*` channel.**
+- **H2: Three components share one channel, and one of them can unsubscribe the others.**
+  `NotificationsProvider` uses `useEchoPrivate`, whose teardown calls `echo.leave()` — **destroying the
+  channel object shared with `MessagesProvider` and `GamificationProvider`.** Hidden today only because
+  all three mount and unmount together; any change that unmounts notifications independently
+  **silently kills messaging and XP realtime, and both hooks swallow teardown failures.**
+- **H3: The image pipeline peaks at two full-resolution decodes with no memory headroom.**
+  `MediaService.php:28-36` holds the scaled `$image`, the encoded blob, **and a second full-resolution
+  decode of the same file** — because `decodePath` decodes at native resolution *before* `scaleDown`.
+  A 10 MB JPEG (permitted by `MEDIA_MAX_UPLOAD_KB`) can decode to 40–190 MB per pass, against a
+  **128M default `memory_limit`** because no `php.ini` is shipped. Nothing calls `->destroy()` at any of
+  the 5 decode sites.
+- **H4: Chunk assembly buffers the entire file into a third copy** — every chunk is copied into
+  `php://temp`, then copied again to the destination, so a 500 MB upload transiently needs **~1.5 GB of
+  disk** and 2× the I/O, **inside the HTTP request rather than a job.** Also: some Flysystem adapters
+  (notably S3, which `public_disk` is documented as swappable to) **close the stream they are handed**,
+  so the subsequent `fclose($out)` would raise a `TypeError` in PHP 8.3.
+- **H5: An in-flight chunked upload is not aborted on unmount.** The `AbortController` is only fired
+  from the user-facing cancel button; **the transcode *poll* IS correctly aborted on unmount, so the
+  omission looks accidental.** Closing the composer mid-upload keeps issuing PUTs, holds the `File` and
+  every `Blob` slice alive, calls setState on an unmounted tree, and finally POSTs `/complete` —
+  **creating an orphaned `Media` row and firing a server-side transcode nobody asked for.**
+
+#### MEDIUM
+
+- **M1: `tempnam()` leaks a zero-byte file on every video transcode.** `tempnam()` **creates** the file
+  it returns; appending `.jpg` produces a *different* path, so the `finally` unlinks the `.jpg` while
+  the file `tempnam` actually created is orphaned forever. **Otherwise the temp-frame handling is sound**
+  — the `try/finally` correctly removes the frame even when the thumbnail write throws. Just an
+  off-by-a-suffix.
+- **M2** laravel-ffmpeg temporary directories are never cleaned — latent until someone sets
+  `MEDIA_PUBLIC_DISK=s3`, **which config/media.php explicitly advertises as a no-code-change switch.**
+- **M3** Crop object URLs leak on unmount in two components (4 of 6 sites revoke correctly).
+
+#### LOW
+
+Module-level `seen` Set grows for the session (~50-100 KB, intentional dedupe); several
+handler-scoped timers uncleared (all ≤260 ms, plus a 2600 ms reaction timer during live streams); the
+native-HLS branch has no cleanup so **Safari/iOS keeps buffering a live stream after unmount** (the
+hls.js branch *is* correctly destroyed); `GenerateDailyBriefs` uses `each()` rather than the explicit
+`chunkById` its sibling commands use.
+
+#### What Was Done Well
+
+- **Every `fopen`/`readStream` in app code is closed** — chunk assembly closes each stream **inside the
+  loop** rather than accumulating handles. Zero unbalanced handles.
+- **All 6 outbound HTTP integrations set an explicit timeout** — the most common source of real
+  fd/connection exhaustion, closed off.
+- **No static caches, memoization arrays or unbounded accumulators anywhere** in services, support or
+  models — the grep came back empty. Combined with `--max-time` and `--timeout`, **worker memory growth
+  is structurally bounded.**
+- **Every IntersectionObserver (7/7) is disconnected**, and two components correctly tear down *both*
+  the observer **and the timer the observer created** — the exact composite case that usually gets missed.
+- **Every `addEventListener` (6/6) has a matching removal**, including a 4-listener touch set and an
+  `AbortSignal` listener removed on all three of load/error/abort.
+- **`hls-player.tsx` is a textbook dynamic-import cleanup** — a `destroyed` flag guards the async race so
+  a resolved import after unmount cannot construct an orphaned instance.
+- **Three of four Echo hooks fully unsubscribe**, and all four use a ref-latching pattern so callers can
+  pass inline closures **without re-subscribing every render** — which is what prevents the classic
+  per-render subscription pile-up.
+- The upload poll aborts on unmount *and* on id change, with a hard deadline so it cannot poll forever.
+
+---
+
+### Dimension 37: Secret Scanning
+
+| Property | Value |
+|----------|-------|
+| **Score** | **8/10** (raw deductions −1.5) |
+| **Status** | PASS |
+| **Issues Found** | 0 Critical, 0 High, 1 Medium, 4 Low |
+
+**Summary:** **Zero real secrets found — across the entire git history, not just HEAD.** A 193-commit
+`--diff-filter=A` sweep surfaced only the three `.example` templates, so **no `.env` was ever committed
+and later removed**, which is the usual finding in this dimension. No `.env`, key, cert or backup file
+is tracked. **No rotation is required.** The one substantive finding is preventive: the root
+`.gitignore` protects the *paths this repo happens to use* rather than the *class of file*.
+
+- Files scanned: **1,417 tracked** | history: **193 commits, all refs** | real secrets: **0**
+- `.env` tracked: **0** ✅ | key files tracked: **0** ✅ | private keys/certs: **0** ✅
+
+#### MEDIUM
+
+**M1: The root `.gitignore` has no generic env or key patterns.** Ignores are enumerated by **exact
+name** (`.env.prod`, `.vapid-keys.txt`) rather than by pattern. `git check-ignore` confirms these are
+**committable today**: `.env`, `.env.local`, `.env.production`, `private.pem`, `server.key`, `cert.p12`,
+`id_rsa`, `docker/nginx/privkey.pem`.
+
+The two app-level ignore files cover their own subtrees well — `apps/web/.gitignore` has `.env*` with an
+`!.env.example` allowlist plus `*.pem`. **The exposure is the repo root, `docker/`, and `scripts/` —
+precisely where production material lands.** One `git add -A` on a VPS checkout commits `.env.prod`
+(APP_KEY, DB root password, SMTP, VAPID private key, three OAuth client secrets). **This is the single
+realistic path from "clean repo" to "full compromise" here.**
+
+#### LOW
+
+- **L1** `.env.prod` is ignored by exact name, so `.env.prod.bak`, `.save`, `~` and `.swp` all leak
+  through — **and `.bak`/`.save` copies are exactly what hand-editing on a VPS produces.**
+- **L2** The VAPID private key is written to `.vapid-keys.txt` (mode 600, gitignored) and **deletion is
+  left to a printed instruction the operator must read and act on.** The script should splice the values
+  and delete the file itself, or never touch disk.
+- **L3** No automated secret scanning in CI. The repo is clean today; **given M1, a push-time scanner is
+  the compensating control.**
+- **L4** Test fixtures and CI service passwords — **verified fake, no action.** Stubs like
+  `sk-ant-<3 chars>` are structurally invalid (real keys are 100+ chars) and too short to trip
+  `sk-[A-Za-z0-9]{20,}` detectors, and the CI MySQL password is on an ephemeral runner-local container.
+
+#### .gitignore analysis — evaluated with `git check-ignore`, not by reading
+
+**Covered correctly:** `apps/api/.env` and every `apps/web/.env*` except the example; the Laravel OAuth
+key via `/storage/*.key`; **`backups/` with a genuinely good inline comment explaining that dumps
+contain live PII and encrypted secrets** (and it matches the script's default output path); all 11
+nested Laravel `storage/`+`bootstrap/cache/` sentinels intact; `*.sqlite*` so the dev DB can't be
+committed. `apps/web/.next/` exists on disk with **0 files tracked.**
+
+**Gaps:** no root `.env*` glob; no `*.pem`/`*.key`/`*.p12`/`id_rsa*` anywhere at root, leaving `docker/`
+uncovered; `apps/api` scopes keys to `/storage/*.key` only; no `*.sql`/`*.dump` pattern, so a dump
+written outside `backups/` (the script supports `--out`, and operators improvise) is committable.
+
+#### What Was Done Well
+
+- **Zero secrets across the entire 193-commit history**, not just HEAD.
+- **Every `.env.example` value is blank or an obvious `change-me`** — all 22 secret-bearing keys ship
+  empty, **with generation commands in comments instead of sample values.**
+- **Secrets are generated, never authored** — `deploy-vps.sh` mints DB, Redis, Reverb and APP_KEY from
+  `/dev/urandom` at deploy time, so **there is no committed default to forget to change.**
+- **Least-privilege secret distribution in compose**, with the reasoning in a comment; every value is an
+  interpolation, **not one literal.**
+- **TLS material never enters the repo** — certs live only in named Docker volumes, mounted `:ro`, and
+  the nginx config references container paths with a placeholder domain.
+- **Password hygiene in shell scripts** — `MYSQL_PWD` with the comment "avoids the password appearing in
+  the container's process list", credentials read at runtime, hard-fail on empty rather than defaulting.
+- **No secrets in CI** — all three jobs regenerate `APP_KEY`, and `permissions: contents: read` is pinned
+  with the rationale in a comment.
+- **Test fixtures use self-evidently fake, structurally-invalid stand-ins throughout** — no copy-pasted
+  real values, **which is where most codebases leak.**
+
+---
+
+---
+
+# Appendix: Delta vs the 2026-08-03 Audit
+
+The prior audit (`production-readiness-2026-08-03T22:25:16.md`, commit `6718601`, committed in
+`8a0c933`) recorded **13 critical blockers**. This appendix tracks each against the current tree.
+
+**Method note:** this audit did **not** read the prior report during its run — it used
+`docs/PRODUCTION-READINESS-PLAN.md` (derived from it) to seed verification targets for five specific
+items. The two runs are therefore close to independent, which is what makes the convergences
+meaningful.
+
+## Headline comparison
+
+| | 2026-08-03 @ `6718601` | 2026-08-07 @ `c496f2d` |
+|---|---|---|
+| Score | **199.5/430 (46.4%)** | **185/410 (45.1%)** |
+| Dimensions | 43 claimed complete | 41 of 42 applicable |
+| Findings | 13 C · 69 H · 103 M · 98 L = **283** | 38 C · 157 H · 205 M · 159 L = **559** |
+| Standards loaded | `php.md`, `typescript.md`, `frontend.md`, `database.md`, `sre.md` | **`sre.md` only** |
+| `devops.md` | 404 | 404 (same, 5 days later — a persistent repo gap) |
+
+**The near-identical score does not mean nothing improved.** Six of thirteen blockers are genuinely
+fixed. The flat number is explained by two things that have nothing to do with code quality:
+
+1. **This audit found ~2× the findings (559 vs 283)** at greater depth per dimension — more findings
+   at the same code quality mechanically lowers a deduction-informed score.
+2. **Different scoring calibration.** The prior run used partial-point deductions (fractional scores
+   like `64.75/110`); this run used the qualitative band table with integer scores. Neither is wrong;
+   they are not directly comparable.
+
+**Do not read 46.4% → 45.1% as a regression.** On the evidence, the codebase is meaningfully safer
+than it was on 2026-08-03 — but its *audited surface* is also much better understood.
+
+## Blocker-by-blocker
+
+| # | Prior blocker | Commit | Status now | Evidence |
+|---|---|---|:---:|---|
+| CB-1 | Account pre-hijacking via unverified email + OAuth auto-link | — | ❌ **NOT FIXED** | `AuthService.php:51,62-63` verified unchanged. Now **regression-protected** by `SocialAuthTest.php:44-58`. → this audit's **CB-2** |
+| CB-2 | Sanctum tokens never expire, no revocation | `1b076f6` | ✅ **FIXED** | Global guard check + per-row `expires_at` + scheduled pruning + indexed column + test coverage. **Verified complete.** |
+| CB-3 | Unrestricted upload — product deliverable | `b42ed16` | ✅ **FIXED** | `mimes:` allow-list + `max:`; `config/media.php` documents *why* `zip` is allowed and `svg` is not |
+| CB-4 | Unrestricted upload — course attachment | `b42ed16` | ✅ **FIXED** | **Better than the plan implied — the commit covered both paths, not just the one it named** |
+| CB-5 | No graceful shutdown; deploys SIGKILL in-flight jobs | `5ff25b1` | ⚠️ **REGRESSED** | See below — the fix is net-negative |
+| CB-6 | Buyers charged twice for one entitlement | `c9ce6b4` | ⚠️ **PARTIAL** | Sequential case closed; **three paths remain** (bumps unchecked, stale-tab, duplicate `pf_payment_id`). → **CB-3** |
+| CB-7 | N+1 on the main feed | — | ❌ **NOT FIXED** | **Exactly one line** of the prescribed fix landed. `SafetyService::viewerBlocked()` still bypasses the memoised cache 12 lines above it. No `ViewerRelationships` helper, no `preventLazyLoading` |
+| CB-8 | Migration `down()` destroys encrypted secrets | — | ❌ **NOT FIXED, and worse than recorded** | Confirmed — **plus two more migrations with the identical defect the plan never mentioned**, one of which orphans the entire ESD programme tree |
+| CB-9 | PayFast ITN silently drops confirmed payments | `ff439dc` | ✅ **FIXED** | `PaymentGatewayUnavailable` → 503 → redelivery. **Verified correct and complete.** Repeatedly cited by this audit as the reference implementation |
+| CB-10 | Service worker serves one user's private DMs to the next | `6f538d4` | ⚠️ **PARTIAL — incomplete by design** | See below. → this audit's **top blocker, CB-1** |
+| CB-11 | No backups exist anywhere | `2df6f22` | ✅ **FIXED** | Backup + restore scripts with **integrity verification before pruning** — genuinely good. Residual: never scheduled, never off-box, unencrypted (Dim 26 H6, Dim 41 H1) |
+| CB-12 | Redis is an unguarded SPOF | — | ❌ **NOT FIXED** | Confirmed, and extended: **the `failover` cache and queue stores are already defined in config and wired to nothing**. → **CB-5** |
+| CB-13 | PayFast receipts permanently lost on queue failure | `ff439dc` | ✅ **FIXED** | `receipts_sent_at` marker + `shop:reconcile-orders` replay, with 14 tests. **Verified.** |
+
+**Tally: 6 fixed · 2 partial · 1 regressed · 4 untouched.**
+
+## The two that need care
+
+### CB-5 — the shutdown fix is net-negative
+
+`5ff25b1` added a correct budget chain (`150s > 120s`, `retry_after 660 > timeout 600`) with the
+invariants documented inline. But it also added `stopasgroup=true`, which makes supervisord signal the
+**whole process group at t=0** — so ffmpeg dies immediately and the 120s budget never applies to it.
+`ProcessVideoUpload.php:47-53` then catches the resulting throw, logs a **warning**, and marks the
+media `STATUS_READY`.
+
+**Before the fix:** jobs were SIGKILLed and, having never been acked, would be redelivered and retried.
+**After the fix:** the job is **acked successful**, so it is never retried and never reaches
+`failed_jobs` — and the user receives a silently corrupted file marked READY.
+
+**The failure mode changed from loud-and-recoverable to silent-and-permanent.** This is the one item
+where the remediation made things worse, and it is worth saying plainly.
+
+### CB-10 — the service-worker fix is incomplete *by documented design*
+
+`6f538d4` correctly closed the hole the prior audit named: `defaultCache`'s broad `"apis"` bucket.
+Its 18-line comment diagnoses the mechanism precisely and completely.
+
+**But the same commit deliberately exempted three endpoints** — `/api/v1/me`, `/api/v1/feeds/*`,
+`/api/v1/notifications` — stating they are *"deliberately cached for offline use"* and win by
+first-match. Those are the **most** sensitive endpoints in the app: identity plus every profile the
+account owns, private and followers-only posts, and private activity. The guard is also
+`sameOrigin`-only, so `defaultCache`'s cross-origin catch-all re-opens the class the moment the API
+moves to a subdomain.
+
+The prior audit's blocker was therefore **narrowed, not closed** — and the residue is this audit's
+top finding.
+
+## What this audit adds that the prior one did not
+
+Beyond deeper coverage, findings with no counterpart in the 2026-08-03 report:
+
+- **`composer.json` declared `"license": "MIT"`** over the proprietary API (fixed this session, `e66bbe9`)
+- **`deploy-vps.sh` still pinned to the stale feature branch** while `update-vps.sh` was corrected (fixed, `f5cf19c`)
+- **Realtime is broken in production two independent ways** — the missing `NEXT_PUBLIC_REVERB_APP_KEY`
+  build arg *and* a Reverb port/vhost mismatch, each individually sufficient
+- **The maintenance banner is dead code** — response-shape mismatch, so the only degradation-announcement
+  channel can never fire
+- **Guests are redirected to `/explore`, which calls two unrouted endpoints** and renders permanently empty
+- **The CI job guard + push branch filter** leave branches outside `main`/`claude/**` untested while reporting green
+- **`Media::STATUS_FAILED` is declared and never assigned**, so a poison scheduled post writes ~4,320
+  `failed_jobs` rows/day forever
+- **Inline throttles share one bucket per identity** — a payment ITN can be 429'd by SEO crawl traffic
+- **Encrypted settings are cached to Redis in plaintext**, defeating the `EncryptedJson` cast
+
+## What the prior audit did better
+
+Recorded for fairness, and because it bears on how much weight this report should carry:
+
+1. **It loaded five standards; this run loaded one.** `php.md`, `typescript.md`, `frontend.md` and
+   `database.md` were available to it and not to this run. **Several dimensions this audit judged
+   against "intent" had a real standard the previous run could cite.** That is a genuine limitation here.
+2. **It ran adversarial verification.** Three hypotheses were *deliberately planted* in explorer prompts
+   and **disproven** (root ffmpeg worker, DB/Redis published in prod, CI not running on the branch), and
+   three explorer findings were **rejected or downgraded** on verification. This audit verified its
+   headline claims directly but did not plant falsifiable hypotheses.
+3. **Its framing caveat is better than this one's and is worth restating**: *"46.4% substantially
+   understates this codebase. A large share of the deducted points come from conformance with the Bee
+   standards — a third-party convention set this project never adopted. The genuine defects are
+   concentrated and fixable; the conformance gaps are a choice, not a fault."* **That applies equally
+   to 45.1%.**
+4. **It reconciled duplicate findings across dimensions rather than double-counting.** This audit records
+   cross-dimension convergence as corroboration but does not de-duplicate the totals — so **559 counts
+   some issues more than once**, and is not directly comparable to 283 on that basis either.
+
+---
