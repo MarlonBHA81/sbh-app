@@ -254,3 +254,23 @@ test('a lone owner leaving empties the group without error', function () {
     $conversation = Conversation::firstWhere('ulid', $ulid);
     expect($conversation->participants()->whereNull('left_at')->count())->toBe(0);
 });
+
+// CB-6: a removed member previously kept a 200 on the message list, including
+// everything posted after their removal.
+test('a removed member can no longer read the conversation', function () {
+    $member = userWithProfile();
+    $stayer = userWithProfile();
+    [$owner, , $ulid] = makeGroup([$member, $stayer]);
+
+    $this->actingAs($member)->getJson("/api/v1/conversations/{$ulid}/messages")->assertOk();
+
+    $this->actingAs($owner)->deleteJson("/api/v1/conversations/{$ulid}/participants/{$member->personalProfile->ulid}")
+        ->assertNoContent();
+    $this->actingAs($owner)->postJson("/api/v1/conversations/{$ulid}/messages", ['body' => 'after removal'])
+        ->assertCreated();
+
+    $this->actingAs($member)->getJson("/api/v1/conversations/{$ulid}/messages")->assertForbidden();
+    $this->actingAs($stayer)->getJson("/api/v1/conversations/{$ulid}/messages")
+        ->assertOk()
+        ->assertJsonFragment(['body' => 'after removal']);
+});

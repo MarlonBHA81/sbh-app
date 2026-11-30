@@ -27,7 +27,13 @@ class MessageController extends Controller
     {
         $viewer = $this->activeProfile($request);
 
-        abort_unless($this->participates($conversation, $viewer), 404);
+        // Current participants only (audit CB-6): someone who left or was
+        // removed must not keep reading the conversation. Former members get
+        // 403, outsiders 404 — the same rule as sending and the realtime channel.
+        abort_unless(
+            $conversation->participantFor($viewer) !== null,
+            $this->participates($conversation, $viewer) ? 403 : 404,
+        );
 
         $messages = $conversation->messages()
             ->withTrashed()
