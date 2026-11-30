@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
+use App\Exceptions\SocialEmailConflict;
 use App\Http\Controllers\Controller;
 use App\Services\AuthService;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +28,11 @@ class SocialAuthController extends Controller
 
         $socialUser = Socialite::driver($provider)->user();
 
-        $user = $auth->findOrCreateSocialUser($provider, $socialUser);
+        try {
+            $user = $auth->findOrCreateSocialUser($provider, $socialUser);
+        } catch (SocialEmailConflict) {
+            return redirect()->away(rtrim((string) config('app.frontend_url'), '/').'/login?social_error=account_exists');
+        }
 
         if ($user->isBanned()) {
             abort(403, __('Your account has been banned.'));
