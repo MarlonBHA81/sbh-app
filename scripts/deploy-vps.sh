@@ -2,7 +2,7 @@
 #
 # SBH one-shot VPS deploy — fresh Ubuntu 22.04+ server.
 #
-#   curl -fsSL https://raw.githubusercontent.com/MarlonBHA81/sbh-app/claude/social-engagement-pwa-5yayus/scripts/deploy-vps.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/MarlonBHA81/sbh-app/main/scripts/deploy-vps.sh | bash
 #
 # Or clone the repo and run: bash scripts/deploy-vps.sh
 #
@@ -13,7 +13,7 @@
 
 set -euo pipefail
 
-BRANCH="claude/social-engagement-pwa-5yayus"
+BRANCH="main"
 REPO="https://github.com/MarlonBHA81/sbh-app"
 DIR="/opt/sbh-app"
 

@@ -10,7 +10,7 @@ _Last updated at commit `6718601` (2026-08-03)._
 - Error tracking: Sentry on both apps (error-only, no session replay), off until a DSN is set. See `apps/api/docs/observability.md`.
 
 ## Conventions (do these)
-- **Branch:** `claude/social-engagement-pwa-5yayus`. Push `git push -u origin <branch>` with 2/4/8/16s retry.
+- **Branch:** base off `main` (the default branch — deploy scripts pull it). Work on a topic branch, e.g. `claude/<topic>`, and merge back via PR; never commit straight to `main`. Push `git push -u origin <branch>` with 2/4/8/16s retry.
 - **Every commit trailer:**
   `Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>`
   `Claude-Session: https://claude.ai/code/session_01B96DGrz14rCNu2YotmfSbQ`
