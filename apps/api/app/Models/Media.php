@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 class Media extends Model
@@ -88,13 +89,30 @@ class Media extends Model
 
     public function url(): ?string
     {
-        return Storage::disk($this->disk)->url($this->path);
+        return $this->fileUrl('full', $this->path);
     }
 
     public function thumbUrl(): ?string
     {
-        return $this->thumb_path === null
-            ? null
-            : Storage::disk($this->disk)->url($this->thumb_path);
+        return $this->thumb_path === null ? null : $this->fileUrl('thumb', $this->thumb_path);
+    }
+
+    /**
+     * Public-disk rows (legacy, pre-CB-7) keep their static URL. Rows on a
+     * non-public disk get a short-lived signed link served by
+     * MediaFileController, so attachments of private posts and DMs are not
+     * world-readable at a permanent address.
+     */
+    private function fileUrl(string $variant, string $path): string
+    {
+        if ($this->disk === config('media.public_disk')) {
+            return Storage::disk($this->disk)->url($path);
+        }
+
+        return URL::temporarySignedRoute(
+            'media.file',
+            now()->addMinutes((int) config('media.attachment_url_ttl', 60)),
+            ['media' => $this->ulid, 'variant' => $variant],
+        );
     }
 }
