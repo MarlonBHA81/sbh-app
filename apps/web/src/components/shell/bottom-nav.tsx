@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
  * Floating slate bottom nav (reskin): a pill inset from the sides and bottom
  * with Home / Feeds on the left and Events / Profile on the right, split around
  * a centered floating teal compose button that opens the composer. Active items
- * get a white 12% pill; inactive items are white at 55% opacity.
+ * get a white 12% pill; inactive items are white at 75% opacity (>=4.5:1 on slate).
  */
 export function BottomNav() {
   const pathname = usePathname();
@@ -38,7 +38,7 @@ export function BottomNav() {
   const itemClass = (active: boolean) =>
     cn(
       "flex min-h-11 min-w-14 flex-col items-center justify-center gap-0.5 rounded-full px-2.5 transition-colors active:scale-[0.98]",
-      active ? "bg-white/12 text-white" : "text-white/55 hover:text-white",
+      active ? "bg-white/12 text-white" : "text-white/75 hover:text-white",
     );
 
   const renderItem = ({
@@ -60,7 +60,7 @@ export function BottomNav() {
         className={itemClass(active)}
       >
         <Icon className="size-5" strokeWidth={active ? 2.5 : 2} aria-hidden />
-        <span className="max-w-full truncate font-heading text-[10px] font-medium whitespace-nowrap">
+        <span className="max-w-full truncate font-heading text-[11px] font-medium whitespace-nowrap">
           {label}
         </span>
       </Link>
@@ -89,7 +89,7 @@ export function BottomNav() {
             profile={activeProfile}
             className={cn("size-5", !profileActive && "opacity-70")}
           />
-          <span className="max-w-full truncate font-heading text-[10px] font-medium whitespace-nowrap">
+          <span className="max-w-full truncate font-heading text-[11px] font-medium whitespace-nowrap">
             {t("profile")}
           </span>
         </Link>
