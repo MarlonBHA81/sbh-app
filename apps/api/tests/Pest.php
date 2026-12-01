@@ -8,6 +8,14 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    ->beforeEach(function () {
+        // Billing features ship switched off (config/features.php), but their
+        // code is kept and still tested: enable them for the test run.
+        // tests/Feature/FeatureFlags/BillingOffByDefaultTest guards the real defaults.
+        foreach (['shop', 'courses', 'ads'] as $flag) {
+            config(["features.flags.{$flag}.default" => true]);
+        }
+    })
     ->in('Feature');
 
 pest()->extend(TestCase::class)->in('Unit');

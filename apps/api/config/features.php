@@ -46,13 +46,15 @@ return [
         'shop' => [
             'label' => 'Shop / marketplace',
             'description' => 'Storefronts, products, checkout and purchases.',
-            'default' => true,
+            // Off: the app does not take payments (no billing in app-store builds).
+            'default' => false,
             'group' => 'Commerce & learning',
         ],
         'courses' => [
             'label' => 'Courses',
             'description' => 'Course products, curriculum and the course player.',
-            'default' => true,
+            // Off: courses are shop products, and the shop is off.
+            'default' => false,
             'group' => 'Commerce & learning',
         ],
         'masterclasses' => [
@@ -70,7 +72,8 @@ return [
         'ads' => [
             'label' => 'Promoted posts',
             'description' => 'Sponsored slots and promoted-post campaigns on Home & feeds.',
-            'default' => true,
+            // Off: paid promotion is billing, which the app does not offer.
+            'default' => false,
             'group' => 'Home & content',
         ],
         'directory' => [

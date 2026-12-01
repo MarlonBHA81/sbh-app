@@ -388,7 +388,10 @@ export type NotificationType =
   | "post_quoted"
   | "rank_unlocked"
   | "group_approved"
-  | "group_rejected";
+  | "group_rejected"
+  | "event_rsvp_confirmed"
+  | "event_reminder"
+  | "event_cancelled";
 
 export interface NotificationActor {
   ulid: string;

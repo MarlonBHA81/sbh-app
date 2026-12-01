@@ -141,7 +141,8 @@ Route::prefix('public')->middleware('throttle:60,1')->group(function () {
 Route::get('business/categories', [BusinessCategoryController::class, 'index']);
 
 // PayFast ITN (Shop P2) — server-to-server payment confirmation; unauthenticated.
-Route::post('shop/payfast/itn', PayFastWebhookController::class)->middleware('throttle:60,1');
+// Closed (404) while the shop flag is off: the app takes no payments.
+Route::post('shop/payfast/itn', PayFastWebhookController::class)->middleware(['feature:shop', 'throttle:60,1']);
 
 // Streaming provider webhook (ask #4) — live-status updates; unauthenticated.
 Route::post('streaming/webhook', StreamingWebhookController::class)->middleware('throttle:120,1');

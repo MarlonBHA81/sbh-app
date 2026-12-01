@@ -34,6 +34,9 @@ Schedule::command('sanctum:prune-expired --hours=168')->daily()->withoutOverlapp
 // crosses its threshold.
 Schedule::command('system:health')->everyFiveMinutes()->withoutOverlapping();
 
+// Email + push reminders to "going" attendees ~24h before an event starts.
+Schedule::command('events:send-reminders')->everyFifteenMinutes()->withoutOverlapping();
+
 // Shared hosting (e.g. 20i) cannot keep a long-running `queue:work` daemon, so
 // when enabled the every-minute cron drains the queue instead. Leave disabled
 // where a dedicated worker runs (the Docker/VPS stack), or jobs get two workers.
