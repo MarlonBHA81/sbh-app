@@ -109,7 +109,7 @@ class UploadService
             'ulid' => $ulid,
             'profile_id' => $session->profile_id,
             'type' => $session->media_type,
-            'disk' => config('media.public_disk'),
+            'disk' => config('media.attachment_disk'),
             'path' => $finalPath,
             'thumb_path' => null,
             'size_bytes' => $size,
@@ -149,7 +149,7 @@ class UploadService
     private function assemble(UploadSession $session, string $finalPath): int
     {
         $local = Storage::disk(config('media.private_disk'));
-        $public = Storage::disk(config('media.public_disk'));
+        $public = Storage::disk(config('media.attachment_disk'));
         $dir = $session->chunkDirectory();
 
         $out = fopen('php://temp', 'w+b');

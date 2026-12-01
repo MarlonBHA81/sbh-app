@@ -24,15 +24,15 @@ test('an uploaded image is converted to webp and scaled down with a thumbnail', 
         ->and($media->mime)->toBe('image/webp')
         ->and($media->profile_id)->toBe($user->personalProfile->id);
 
-    Storage::disk('public')->assertExists($media->path);
-    Storage::disk('public')->assertExists($media->thumb_path);
+    Storage::disk($media->disk)->assertExists($media->path);
+    Storage::disk($media->disk)->assertExists($media->thumb_path);
 
     // RIFF....WEBP magic bytes prove actual webp conversion.
-    $stored = Storage::disk('public')->get($media->path);
+    $stored = Storage::disk($media->disk)->get($media->path);
     expect(substr($stored, 0, 4))->toBe('RIFF')
         ->and(substr($stored, 8, 4))->toBe('WEBP');
 
-    $thumb = Image::decodeBinary(Storage::disk('public')->get($media->thumb_path));
+    $thumb = Image::decodeBinary(Storage::disk($media->disk)->get($media->thumb_path));
     expect($thumb->width())->toBe(480);
 });
 

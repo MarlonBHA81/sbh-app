@@ -15,8 +15,8 @@ use Illuminate\Support\Str;
  * assert writes/reads follow it rather than the historical 'public' / 'local'.
  */
 
-test('an uploaded image is stored on the configured public disk', function () {
-    config(['media.public_disk' => 's3']);
+test('an uploaded image is stored on the configured attachment disk', function () {
+    config(['media.attachment_disk' => 's3']);
     Storage::fake('s3');
     // Prove we are not silently falling back to the old default disk.
     Storage::fake('public');

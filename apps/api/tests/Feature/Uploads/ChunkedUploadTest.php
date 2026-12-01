@@ -98,7 +98,7 @@ test('completing an upload assembles the chunks byte-for-byte', function () {
     $media = Media::firstWhere('ulid', $response->json('data.ulid'));
     $expected = implode('', $parts);
 
-    $stored = Storage::disk('public')->get($media->path);
+    $stored = Storage::disk($media->disk)->get($media->path);
     expect($stored)->toBe($expected)
         ->and(hash('sha256', $stored))->toBe(hash('sha256', $expected))
         ->and($media->size_bytes)->toBe(strlen($expected));

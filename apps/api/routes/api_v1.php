@@ -51,6 +51,7 @@ use App\Http\Controllers\Api\V1\LiveSessionController;
 use App\Http\Controllers\Api\V1\MasterclassController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MediaController;
+use App\Http\Controllers\Api\V1\MediaFileController;
 use App\Http\Controllers\Api\V1\MentorController;
 use App\Http\Controllers\Api\V1\MessageController;
 use App\Http\Controllers\Api\V1\MessageReactionController;
@@ -139,6 +140,12 @@ Route::prefix('public')->middleware('throttle:60,1')->group(function () {
 
 // Public business category taxonomy (cached).
 Route::get('business/categories', [BusinessCategoryController::class, 'index']);
+
+// Post/message attachments (CB-7): only reachable via the short-lived signed
+// URL that Media::url() issues; there is no permanent public address.
+Route::get('media-files/{media}/{variant}', MediaFileController::class)
+    ->middleware(['signed', 'throttle:600,1'])
+    ->name('media.file');
 
 // PayFast ITN (Shop P2) — server-to-server payment confirmation; unauthenticated.
 // Closed (404) while the shop flag is off: the app takes no payments.
