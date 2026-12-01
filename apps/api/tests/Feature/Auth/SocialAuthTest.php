@@ -12,6 +12,8 @@ function fakeSocialiteUser(array $attributes = []): SocialiteUser
     $user->name = $attributes['name'] ?? 'Social User';
     $user->email = $attributes['email'] ?? 'social@example.com';
     $user->nickname = $attributes['nickname'] ?? null;
+    // Google asserts ownership of the address with the OIDC `email_verified` claim.
+    $user->setRaw(['email_verified' => $attributes['email_verified'] ?? true]);
 
     return $user;
 }
@@ -83,4 +85,51 @@ test('a provider without configured credentials returns 404', function () {
 
 test('an unknown provider returns 404', function () {
     $this->get('/api/v1/auth/github/redirect')->assertNotFound();
+});
+
+// CB-2: pre-registration takeover. An attacker registers the victim's address
+// with a password (unverified); the victim later signs in with Google. The
+// accounts must NOT be linked, or the attacker's password opens the victim's
+// Google-authenticated account.
+test('social callback does not link to an unverified account registered with the same email', function () {
+    enableGoogle();
+
+    $squatter = userWithProfile(userAttributes: ['email' => 'victim@example.com', 'email_verified_at' => null]);
+
+    Socialite::shouldReceive('driver->user')
+        ->andReturn(fakeSocialiteUser(['email' => 'victim@example.com', 'id' => 'google-victim']));
+
+    $this->get('/api/v1/auth/google/callback')
+        ->assertRedirect(rtrim(config('app.frontend_url'), '/').'/login?social_error=account_exists');
+
+    expect(SocialAccount::count())->toBe(0)
+        ->and($squatter->fresh()->email_verified_at)->toBeNull();
+
+    $this->assertGuest();
+});
+
+test('social callback does not link when the provider has not verified the email', function () {
+    enableGoogle();
+
+    userWithProfile(userAttributes: ['email' => 'owner@example.com']);
+
+    Socialite::shouldReceive('driver->user')
+        ->andReturn(fakeSocialiteUser(['email' => 'owner@example.com', 'id' => 'google-x', 'email_verified' => false]));
+
+    $this->get('/api/v1/auth/google/callback')
+        ->assertRedirect(rtrim(config('app.frontend_url'), '/').'/login?social_error=account_exists');
+
+    expect(SocialAccount::count())->toBe(0);
+    $this->assertGuest();
+});
+
+test('a new social user is only marked verified when the provider verified the email', function () {
+    enableGoogle();
+
+    Socialite::shouldReceive('driver->user')
+        ->andReturn(fakeSocialiteUser(['email' => 'fresh@example.com', 'email_verified' => false]));
+
+    $this->get('/api/v1/auth/google/callback')->assertRedirect(config('app.frontend_url'));
+
+    expect(User::where('email', 'fresh@example.com')->first()->email_verified_at)->toBeNull();
 });

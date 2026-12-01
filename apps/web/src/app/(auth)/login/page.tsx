@@ -5,7 +5,7 @@ import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -40,6 +40,9 @@ const schema = z.object({
 
 type Values = z.infer<typeof schema>;
 
+/** The query string doesn't change while this page is mounted. */
+const noopSubscribe = () => () => {};
+
 /**
  * The post-login destination from `?next=`, restricted to same-site relative
  * paths ("/shop/...") so it can't be used as an open redirect.
@@ -66,6 +69,15 @@ export default function LoginPage() {
   const [code, setCode] = useState("");
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
+  // Set by the API when a social sign-in matched an existing account whose
+  // email ownership isn't proven on both sides (accounts are not linked).
+  const socialConflict = useSyncExternalStore(
+    noopSubscribe,
+    () =>
+      new URLSearchParams(window.location.search).get("social_error") ===
+      "account_exists",
+    () => false,
+  );
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -185,6 +197,13 @@ export default function LoginPage() {
         <CardDescription>{t("signInSubtitle")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        {socialConflict ? (
+          <Alert variant="destructive">
+            <CircleAlert />
+            <AlertTitle>{t("socialAccountExistsTitle")}</AlertTitle>
+            <AlertDescription>{t("socialAccountExists")}</AlertDescription>
+          </Alert>
+        ) : null}
         {banned ? (
           <Alert variant="destructive">
             <CircleAlert />

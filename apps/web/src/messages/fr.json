@@ -33,6 +33,8 @@
     "edit": "Modifier"
   },
   "auth": {
+    "socialAccountExistsTitle": "Un compte utilise déjà cette adresse e-mail",
+    "socialAccountExists": "Connectez-vous plutôt avec votre e-mail et votre mot de passe. Pour votre sécurité, nous ne lions pas automatiquement une connexion sociale à un compte existant.",
     "welcomeBack": "Content de vous revoir",
     "signInSubtitle": "Connectez-vous à votre compte SBH Community",
     "email": "E-mail",
