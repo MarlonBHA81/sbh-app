@@ -51,6 +51,7 @@ use App\Http\Controllers\Api\V1\LiveSessionController;
 use App\Http\Controllers\Api\V1\MasterclassController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MediaController;
+use App\Http\Controllers\Api\V1\MediaFileController;
 use App\Http\Controllers\Api\V1\MentorController;
 use App\Http\Controllers\Api\V1\MessageController;
 use App\Http\Controllers\Api\V1\MessageReactionController;
@@ -140,8 +141,15 @@ Route::prefix('public')->middleware('throttle:60,1')->group(function () {
 // Public business category taxonomy (cached).
 Route::get('business/categories', [BusinessCategoryController::class, 'index']);
 
+// Post/message attachments (CB-7): only reachable via the short-lived signed
+// URL that Media::url() issues; there is no permanent public address.
+Route::get('media-files/{media}/{variant}', MediaFileController::class)
+    ->middleware(['signed', 'throttle:600,1'])
+    ->name('media.file');
+
 // PayFast ITN (Shop P2) — server-to-server payment confirmation; unauthenticated.
-Route::post('shop/payfast/itn', PayFastWebhookController::class)->middleware('throttle:60,1');
+// Closed (404) while the shop flag is off: the app takes no payments.
+Route::post('shop/payfast/itn', PayFastWebhookController::class)->middleware(['feature:shop', 'throttle:60,1']);
 
 // Streaming provider webhook (ask #4) — live-status updates; unauthenticated.
 Route::post('streaming/webhook', StreamingWebhookController::class)->middleware('throttle:120,1');
@@ -268,6 +276,8 @@ Route::middleware(['auth:sanctum', 'not_banned', 'profile.active'])->group(funct
 
     Route::post('media', [MediaController::class, 'store']);
     Route::get('media/{media}', [MediaController::class, 'show']);
+    // Browser-captured video poster (no ffmpeg on shared hosting).
+    Route::post('media/{media}/poster', [MediaController::class, 'poster'])->middleware('throttle:uploads');
 
     // Chunked video/audio uploads.
     Route::post('uploads', [UploadController::class, 'store'])->middleware('throttle:uploads');

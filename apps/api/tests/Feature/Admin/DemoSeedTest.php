@@ -85,9 +85,9 @@ test('demo:seed creates every post type with working satellites', function () {
     $image = Media::query()->where('type', Media::TYPE_IMAGE)->firstOrFail();
     $audio = Media::query()->where('type', Media::TYPE_AUDIO)->firstOrFail();
 
-    Storage::disk('public')->assertExists($image->path);
-    Storage::disk('public')->assertExists($image->thumb_path);
-    Storage::disk('public')->assertExists($audio->path);
+    Storage::disk($image->disk)->assertExists($image->path);
+    Storage::disk($image->disk)->assertExists($image->thumb_path);
+    Storage::disk($audio->disk)->assertExists($audio->path);
 
     expect($audio->status)->toBe(Media::STATUS_READY)
         ->and(Media::query()->count())->toBeGreaterThanOrEqual(7);

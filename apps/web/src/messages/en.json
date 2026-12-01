@@ -33,6 +33,8 @@
     "edit": "Edit"
   },
   "auth": {
+    "socialAccountExistsTitle": "An account already uses this email",
+    "socialAccountExists": "Sign in with your email and password instead. For your security we don't link a social sign-in to an existing account automatically.",
     "welcomeBack": "Welcome back",
     "signInSubtitle": "Sign in to your SBH Community account",
     "email": "Email",
@@ -259,7 +261,10 @@
     "rankUnlocked": "You unlocked a new rank",
     "fallback": "sent you a notification",
     "groupApproved": "Your group was approved — start chatting!",
-    "groupRejected": "Your group wasn't approved"
+    "groupRejected": "Your group wasn't approved",
+    "eventRsvpConfirmed": "has you on the list for their event",
+    "eventReminder": "reminds you: their event starts within 24 hours",
+    "eventCancelled": "cancelled an event you signed up for"
   },
   "offline": {
     "title": "You're offline",

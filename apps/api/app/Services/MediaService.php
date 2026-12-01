@@ -59,7 +59,7 @@ class MediaService
         $path = "{$directory}/{$ulid}.webp";
         $thumbPath = "{$directory}/{$ulid}_thumb.webp";
 
-        $disk = Storage::disk(config('media.public_disk'));
+        $disk = Storage::disk(config('media.attachment_disk'));
         $disk->put($path, (string) $encoded);
         $disk->put($thumbPath, (string) $thumb);
 
@@ -67,7 +67,7 @@ class MediaService
             'ulid' => $ulid,
             'profile_id' => $profile->id,
             'type' => Media::TYPE_IMAGE,
-            'disk' => config('media.public_disk'),
+            'disk' => config('media.attachment_disk'),
             'path' => $path,
             'thumb_path' => $thumbPath,
             'width' => $image->width(),

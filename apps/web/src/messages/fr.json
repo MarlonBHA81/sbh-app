@@ -33,6 +33,8 @@
     "edit": "Modifier"
   },
   "auth": {
+    "socialAccountExistsTitle": "Un compte utilise déjà cette adresse e-mail",
+    "socialAccountExists": "Connectez-vous plutôt avec votre e-mail et votre mot de passe. Pour votre sécurité, nous ne lions pas automatiquement une connexion sociale à un compte existant.",
     "welcomeBack": "Content de vous revoir",
     "signInSubtitle": "Connectez-vous à votre compte SBH Community",
     "email": "E-mail",
@@ -259,7 +261,10 @@
     "rankUnlocked": "Vous avez débloqué un nouveau rang",
     "fallback": "vous a envoyé une notification",
     "groupApproved": "Votre groupe a été approuvé — à vous de jouer !",
-    "groupRejected": "Votre groupe n'a pas été approuvé"
+    "groupRejected": "Votre groupe n'a pas été approuvé",
+    "eventRsvpConfirmed": "vous a inscrit à son événement",
+    "eventReminder": "vous rappelle : son événement commence dans moins de 24 heures",
+    "eventCancelled": "a annulé un événement auquel vous étiez inscrit"
   },
   "offline": {
     "title": "Vous êtes hors ligne",

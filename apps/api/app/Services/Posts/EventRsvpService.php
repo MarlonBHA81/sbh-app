@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventRsvp;
 use App\Models\Post;
 use App\Models\Profile;
+use App\Notifications\EventRsvpConfirmed;
 use Illuminate\Support\Facades\DB;
 
 class EventRsvpService
@@ -20,7 +21,9 @@ class EventRsvpService
 
         abort_unless($event !== null, 404, 'This post is not an event.');
 
-        DB::transaction(function () use ($event, $profile, $status) {
+        $becameGoing = false;
+
+        DB::transaction(function () use ($event, $profile, $status, &$becameGoing) {
             $existing = EventRsvp::query()
                 ->where('event_id', $event->id)
                 ->where('profile_id', $profile->id)
@@ -56,7 +59,15 @@ class EventRsvpService
             }
 
             $event->increment($this->column($status));
+
+            $becameGoing = $status === Event::RSVP_GOING;
         });
+
+        // Confirm by email + in-app/push once the RSVP is committed. Hosts
+        // marking their own event are not notified.
+        if ($becameGoing && $post->profile_id !== $profile->id) {
+            $profile->user?->notify(new EventRsvpConfirmed($post->profile, $profile, $event, $post->ulid));
+        }
 
         $event = $event->fresh();
         $event->viewerRsvp = $status === Event::RSVP_NONE ? null : $status;

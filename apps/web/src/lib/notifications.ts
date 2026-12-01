@@ -1,4 +1,7 @@
 import {
+  CalendarCheck,
+  CalendarClock,
+  CalendarX,
   Users,
   AtSign,
   Heart,
@@ -56,6 +59,9 @@ const ACTION_KEY: Record<NotificationType, string> = {
   rank_unlocked: "rankUnlocked",
   group_approved: "groupApproved",
   group_rejected: "groupRejected",
+  event_rsvp_confirmed: "eventRsvpConfirmed",
+  event_reminder: "eventReminder",
+  event_cancelled: "eventCancelled",
 };
 
 /** A translator function, e.g. from `useTranslations("notifications")`. */
@@ -75,6 +81,9 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   rank_unlocked: Trophy,
   group_approved: Users,
   group_rejected: Users,
+  event_rsvp_confirmed: CalendarCheck,
+  event_reminder: CalendarClock,
+  event_cancelled: CalendarX,
 };
 
 /** Trailing action text, e.g. "liked your post". Localized via `t`. */

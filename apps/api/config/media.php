@@ -22,6 +22,18 @@ return [
     'private_disk' => env('MEDIA_PRIVATE_DISK', 'local'),
 
     /*
+    | Post and message attachments (Media rows). These can belong to private
+    | profiles, followers-only posts and DMs, so they live on a disk the web
+    | server does NOT serve, and Media::url() hands out short-lived signed
+    | links (MediaFileController) instead of permanent public URLs (audit
+    | CB-7). Avatars, covers and logos stay on `public_disk`.
+    */
+    'attachment_disk' => env('MEDIA_ATTACHMENT_DISK', 'local'),
+
+    // Minutes a signed attachment link stays valid.
+    'attachment_url_ttl' => (int) env('MEDIA_ATTACHMENT_URL_TTL', 60),
+
+    /*
     |--------------------------------------------------------------------------
     | Image processing
     |--------------------------------------------------------------------------
