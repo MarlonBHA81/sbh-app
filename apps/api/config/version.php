@@ -16,16 +16,26 @@ return [
 
     'number' => env('APP_VERSION', '1.2.2'),
 
-    'released' => '2026-08-11',
+    'released' => '2026-12-01',
 
     // Newest first. Each entry: version, date (Y-m-d), title, list of changes.
     'releases' => [
         [
             'version' => '1.2.2',
-            'date' => '2026-08-11',
-            'title' => 'Floating bug-report button',
+            'date' => '2026-12-01',
+            'title' => 'Free events, launch hardening and 20i hosting',
             'changes' => [
-                'A persistent bug icon in the app now lets members report a problem from any screen (opens the existing report dialog, which captures page context automatically).',
+                'Billing switched off by default: shop, courses and ads are behind feature flags (shop, courses, ads) and return 404 until enabled.',
+                'Event RSVPs now send a confirmation, a 24-hour reminder and a cancellation notice (in-app, browser push and email).',
+                'A persistent bug icon in the app lets members report a problem from any screen (opens the existing report dialog, which captures page context automatically).',
+                'Security: social sign-in only links to an existing account when both emails are verified.',
+                'Security: the service worker no longer caches private API responses, and API responses are marked private/no-store.',
+                'Security: post and message attachments are served through short-lived signed links instead of public URLs.',
+                'Security: members removed from a group conversation can no longer read it.',
+                'XP awards are now idempotent under concurrent requests (unique ledger index).',
+                'Video uploads get a browser-generated preview image when the server has no ffmpeg.',
+                'Runs on 20i shared hosting: queue worker via the scheduler and trusted Cloudflare proxies.',
+                'PHP dependencies updated (Laravel 12.74, Filament 4.17); composer audit reports no advisories.',
             ],
         ],
         [
