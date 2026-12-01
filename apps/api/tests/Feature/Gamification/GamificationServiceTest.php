@@ -8,6 +8,8 @@ use App\Models\XpAction;
 use App\Models\XpLedgerEntry;
 use App\Notifications\RankUnlocked;
 use App\Services\Gamification\GamificationService;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 
@@ -168,4 +170,54 @@ test('a multi-rank jump lands on the highest qualifying rank', function () {
     service()->award($profile, 'demo');
 
     expect($profile->fresh()->rank_id)->toBe($legend->id);
+});
+
+// CB-8: the idempotency guard and daily cap used to run outside the
+// transaction, so two concurrent awards could both pass and both insert.
+
+test('the ledger rejects a second award for the same subject at the database level', function () {
+    $profile = userWithProfile()->personalProfile;
+    $post = Post::factory()->create();
+    $row = ['profile_id' => $profile->id, 'action_key' => 'like', 'points' => 5,
+        'subject_type' => $post->getMorphClass(), 'subject_id' => $post->id, 'created_at' => now()];
+
+    DB::table('xp_ledger')->insert($row);
+
+    expect(fn () => DB::table('xp_ledger')->insert($row))
+        ->toThrow(UniqueConstraintViolationException::class);
+});
+
+test('a duplicate award that races past the pre-check is dropped without adding xp', function () {
+    $profile = userWithProfile()->personalProfile;
+    $post = Post::factory()->create();
+    makeAction('like', 5);
+
+    // Simulate a concurrent request winning the race: just before this award
+    // writes its row, another identical award lands first.
+    XpLedgerEntry::creating(function (XpLedgerEntry $entry) {
+        DB::table('xp_ledger')->insert([
+            'profile_id' => $entry->profile_id, 'action_key' => $entry->action_key,
+            'points' => $entry->points, 'subject_type' => $entry->subject_type,
+            'subject_id' => $entry->subject_id, 'created_at' => now(),
+        ]);
+    });
+
+    expect(service()->award($profile, 'like', $post))->toBeNull();
+
+    XpLedgerEntry::flushEventListeners();
+
+    // The transaction rolled back as a whole: no ledger rows and no xp from it.
+    expect(XpLedgerEntry::where('profile_id', $profile->id)->count())->toBe(0)
+        ->and($profile->fresh()->xp_total)->toBe(0);
+});
+
+test('awards without a subject are not limited by the unique index', function () {
+    $profile = userWithProfile()->personalProfile;
+    makeAction('daily', 3);
+
+    service()->award($profile, 'daily');
+    service()->award($profile, 'daily');
+
+    expect(XpLedgerEntry::where('profile_id', $profile->id)->count())->toBe(2)
+        ->and($profile->fresh()->xp_total)->toBe(6);
 });

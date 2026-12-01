@@ -9,6 +9,7 @@ use App\Models\XpAction;
 use App\Models\XpLedgerEntry;
 use App\Notifications\RankUnlocked;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -76,25 +77,49 @@ class GamificationService
             return null;
         }
 
-        $entry = DB::transaction(function () use ($profile, $action, $actionKey, $subject) {
-            $entry = new XpLedgerEntry([
-                'profile_id' => $profile->id,
-                'action_key' => $actionKey,
-                'points' => $action->points,
-            ]);
+        // The checks above are only a cheap fast path: concurrent requests can
+        // both pass them (audit CB-8). The authoritative checks run again under
+        // a lock on the profile row, which serialises awards per profile, and
+        // the xp_ledger unique index on (profile, action, subject) is the final
+        // backstop — a racing duplicate is treated as "already awarded".
+        try {
+            $entry = DB::transaction(function () use ($profile, $action, $actionKey, $subject) {
+                Profile::query()->whereKey($profile->id)->lockForUpdate()->first();
 
-            if ($subject !== null) {
-                $entry->subject()->associate($subject);
-            }
+                if ($subject !== null && $this->subjectAlreadyAwarded($profile, $actionKey, $subject)) {
+                    return null;
+                }
 
-            $entry->save();
+                if ($action->daily_cap !== null
+                    && $this->countToday($profile, $actionKey) >= $action->daily_cap) {
+                    return null;
+                }
 
-            // Atomic running total; points may be negative.
-            Profile::query()->whereKey($profile->id)
-                ->update(['xp_total' => DB::raw('xp_total + '.(int) $action->points)]);
+                $entry = new XpLedgerEntry([
+                    'profile_id' => $profile->id,
+                    'action_key' => $actionKey,
+                    'points' => $action->points,
+                ]);
 
-            return $entry;
-        });
+                if ($subject !== null) {
+                    $entry->subject()->associate($subject);
+                }
+
+                $entry->save();
+
+                // Atomic running total; points may be negative.
+                Profile::query()->whereKey($profile->id)
+                    ->update(['xp_total' => DB::raw('xp_total + '.(int) $action->points)]);
+
+                return $entry;
+            });
+        } catch (UniqueConstraintViolationException) {
+            return null;
+        }
+
+        if ($entry === null) {
+            return null;
+        }
 
         $profile->refresh();
 
