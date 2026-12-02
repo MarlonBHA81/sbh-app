@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AccessTokenController;
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AdSlotController;
+use App\Http\Controllers\Api\V1\AnnouncementController;
 use App\Http\Controllers\Api\V1\AdTrackController;
 use App\Http\Controllers\Api\V1\AlertWebhookController;
 use App\Http\Controllers\Api\V1\AnalyticsController;
@@ -477,6 +478,7 @@ Route::middleware(['auth:sanctum', 'not_banned', 'profile.active'])->group(funct
     // Q&A feed — gated by the 'community' flag (mentors, Q&A, forums).
     Route::get('feeds/questions', [FeedController::class, 'questions'])->middleware('feature:community');
     Route::get('feeds/wins', [FeedController::class, 'wins']);
+    Route::get('announcements', [AnnouncementController::class, 'index']);
     Route::get('feeds/following', [FeedController::class, 'following']);
     Route::get('feeds/for-you', [FeedController::class, 'forYou']);
     Route::get('feeds/nearby', [FeedController::class, 'nearby']);

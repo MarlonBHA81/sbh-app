@@ -2,11 +2,14 @@
 
 namespace App\Filament\Resources\Posts\Tables;
 
+use App\Models\Announcement;
 use App\Models\Post;
 use App\Support\Moderation;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -14,6 +17,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
 
 class PostsTable
 {
@@ -66,6 +70,45 @@ class PostsTable
                         Moderation::log('post.toggle_sensitive', $record, ['sensitive' => $record->sensitive]);
 
                         Notification::make()->title('Sensitivity updated')->success()->send();
+                    }),
+
+                // Promote a post (typically an event) to a feed-pinned announcement.
+                Action::make('make_announcement')
+                    ->label('Make announcement')
+                    ->icon(Heroicon::OutlinedMegaphone)
+                    ->color('primary')
+                    ->visible(fn (Post $record) => $record->isPublished())
+                    ->modalHeading('Pin to the top of everyone\'s feed')
+                    ->fillForm(function (Post $record): array {
+                        $record->loadMissing('event');
+                        $event = $record->type === 'event' ? $record->event : null;
+
+                        return [
+                            'title' => $event?->title ?? Str::limit((string) $record->body, 100, ''),
+                            'body' => null,
+                            'ends_at' => $event ? ($event->ends_at ?? $event->starts_at) : null,
+                        ];
+                    })
+                    ->schema([
+                        TextInput::make('title')->required()->maxLength(120),
+                        Textarea::make('body')->label('Message (optional)')->rows(3)->maxLength(1000),
+                        DateTimePicker::make('ends_at')->label('Show until')->seconds(false)
+                            ->helperText('Events default to when the event ends. Blank = until switched off.'),
+                    ])
+                    ->action(function (Post $record, array $data): void {
+                        Announcement::create([
+                            'title' => $data['title'],
+                            'body' => $data['body'] ?? null,
+                            'post_id' => $record->id,
+                            'ends_at' => $data['ends_at'] ?? null,
+                            'is_active' => true,
+                            'created_by' => auth()->id(),
+                        ]);
+
+                        Moderation::log('post.make_announcement', $record);
+
+                        Notification::make()->title('Pinned as an announcement')
+                            ->body('Manage it under Content → Announcements.')->success()->send();
                     }),
 
                 DeleteAction::make()

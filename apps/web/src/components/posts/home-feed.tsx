@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { withParam } from "@/lib/utils";
 
 import { NearbyFeed } from "./nearby-feed";
+import { PinnedAnnouncements } from "./pinned-announcements";
 import { PostList, type PostListHandle } from "./post-list";
 import { PullToRefresh } from "./pull-to-refresh";
 
@@ -75,7 +76,7 @@ function FeedPane({
  */
 export function HomeFeed() {
   const t = useTranslations("feed");
-  const { openComposer } = useComposer();
+  const { openComposer, mutationCount } = useComposer();
   const [tab, setTab] = useState<FeedTab>(readPersistedTab);
   // Panes mount lazily on first visit, then stay mounted.
   const [visited, setVisited] = useState<readonly FeedTab[]>(() => [
@@ -116,6 +117,8 @@ export function HomeFeed() {
           </TabsTrigger>
         </TabsList>
       </div>
+
+      <PinnedAnnouncements refreshKey={mutationCount} />
 
       <TabsContent value="for-you" forceMount className={paneClass}>
         {visited.includes("for-you") ? (
