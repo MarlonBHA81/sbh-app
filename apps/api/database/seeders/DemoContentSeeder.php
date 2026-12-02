@@ -1395,7 +1395,7 @@ class DemoContentSeeder extends Seeder
      */
 
     /** Deterministic brand-adjacent avatar color per handle. */
-    private function avatarColor(string $handle): string
+    protected function avatarColor(string $handle): string
     {
         $palette = ['4e8a88', '683f59', '5d7868', 'b38236', '575093', '447b78', '89386f', '549c65'];
 
@@ -1406,7 +1406,7 @@ class DemoContentSeeder extends Seeder
      * Generate and attach a profile avatar (and optionally a wide cover),
      * stored directly on the public disk.
      */
-    private function attachProfileImages(Profile $profile, bool $withCover = false): void
+    protected function attachProfileImages(Profile $profile, bool $withCover = false): void
     {
         $initials = mb_strtoupper(mb_substr($profile->name, 0, 1));
         if (preg_match('/\s(\p{L})/u', $profile->name, $m)) {
@@ -1470,7 +1470,7 @@ class DemoContentSeeder extends Seeder
      *
      * @return string absolute path of a temporary PNG
      */
-    private function generatePng(string $text, string $hexColor, int $width, int $height): string
+    protected function generatePng(string $text, string $hexColor, int $width, int $height): string
     {
         [$r, $g, $b] = sscanf(ltrim($hexColor, '#'), '%02x%02x%02x');
 
