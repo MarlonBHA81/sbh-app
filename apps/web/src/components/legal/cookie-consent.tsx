@@ -32,9 +32,17 @@ export function CookieConsent() {
     <div
       role="dialog"
       aria-label="Cookie consent"
-      className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-(--radius-card) border border-warmgray bg-card p-4 shadow-lg"
+      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-xl rounded-(--radius-card) border border-warmgray bg-card p-3 shadow-lg md:bottom-3 md:p-4"
     >
-      <p className="text-sm leading-relaxed text-text-primary">
+      {/* Phones: one short line so the notice doesn't bury the first screen. */}
+      <p className="text-[13px] leading-snug text-text-primary md:hidden">
+        We use essential cookies to keep you signed in; optional ones only with
+        your consent.{" "}
+        <Link href="/legal/cookies" className="text-teal-text underline">
+          Cookie Policy
+        </Link>
+      </p>
+      <p className="hidden text-sm leading-relaxed text-text-primary md:block">
         We use strictly-necessary cookies to keep you signed in, and — only with
         your consent — optional cookies to remember preferences and improve SBH.
         See our{" "}
@@ -43,16 +51,17 @@ export function CookieConsent() {
         </Link>
         .
       </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button className="h-10 flex-1" onClick={() => record("accepted")}>
+      <div className="mt-2 flex gap-2 md:mt-3 md:flex-wrap">
+        <Button className="h-11 flex-1 md:h-10" onClick={() => record("accepted")}>
           Accept all
         </Button>
         <Button
           variant="outline"
-          className="h-10 flex-1"
+          className="h-11 flex-1 md:h-10"
           onClick={() => record("rejected")}
         >
-          Reject non-essential
+          <span className="md:hidden">Essential only</span>
+          <span className="hidden md:inline">Reject non-essential</span>
         </Button>
       </div>
     </div>

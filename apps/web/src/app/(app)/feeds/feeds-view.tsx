@@ -12,7 +12,7 @@ export function FeedsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <ScreenHeader title={tn("feeds")} />
+      <ScreenHeader title={tn("feeds")} back={false} />
       <p className="font-heading text-[15px] font-medium text-text-primary">
         {t("recentActivity")}
       </p>

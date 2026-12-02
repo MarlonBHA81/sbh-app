@@ -5,7 +5,6 @@ import { useEffect } from "react";
 
 import { PromoteProvider } from "@/components/ads/promote-provider";
 import { RightRail } from "@/components/ads/right-rail";
-import { ComposerFab } from "@/components/composer/composer-fab";
 import { ComposerProvider } from "@/components/composer/composer-provider";
 import { GamificationProvider } from "@/components/gamification/gamification-provider";
 import { MessagesProvider } from "@/components/messages/messages-provider";
@@ -99,7 +98,6 @@ export default function AppLayout({
             <RightRail />
           </aside>
           <BottomNav />
-          <ComposerFab />
           <BugReportFab />
           <SearchDialog />
         </div>

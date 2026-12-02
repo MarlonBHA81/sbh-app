@@ -103,7 +103,7 @@ export function HomeFeed() {
 
   return (
     <Tabs value={tab} onValueChange={handleTabChange} className="gap-0">
-      <div className="sticky top-14 z-30 -mx-4 border-b bg-background/90 px-4 py-2 backdrop-blur md:top-0">
+      <div className="sticky top-0 z-30 -mx-5 border-b bg-background px-5 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2">
         <TabsList className="w-full">
           <TabsTrigger value="for-you" className="h-10 flex-1">
             {t("forYou")}

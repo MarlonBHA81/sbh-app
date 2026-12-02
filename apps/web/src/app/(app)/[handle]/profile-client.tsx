@@ -568,6 +568,7 @@ export function ProfileClient({ handle }: { handle: string }) {
     <div className="flex flex-col gap-4">
       <ScreenHeader
         title="Profile"
+        back={!isSelf}
         right={
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
