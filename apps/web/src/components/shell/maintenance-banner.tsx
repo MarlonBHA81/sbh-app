@@ -1,6 +1,6 @@
 "use client";
 
-import { TriangleAlert, X } from "lucide-react";
+import { Megaphone, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import * as api from "@/lib/api/client";
@@ -19,7 +19,9 @@ function dismissedMessage(): string | null {
 
 /**
  * Fetches the public /status endpoint on mount (fail-silent) and shows a
- * dismissible amber banner while a maintenance message is set. Dismissal is
+ * dismissible banner while an admin announcement / maintenance message is set.
+ * Solid brand plum with white text (AAA contrast in light and dark mode) so
+ * it stands out from the teal used for regular actions. Dismissal is
  * remembered for the browsing session (keyed on the message text, so a new
  * message re-surfaces).
  */
@@ -30,10 +32,14 @@ export function MaintenanceBanner() {
   useEffect(() => {
     let cancelled = false;
     api
-      .get<{ data: AppStatus }>("/api/v1/status")
+      .get<AppStatus | { data: AppStatus }>("/api/v1/status")
       .then((res) => {
         if (cancelled) return;
-        const next = res.data.maintenance_message;
+        // The endpoint returns the status object unwrapped; accept a
+        // `{ data }` envelope too so a future resource wrapper can't
+        // silently hide announcements again.
+        const status = "data" in res ? res.data : res;
+        const next = status.maintenance_message?.trim() || null;
         setMessage(next);
         setDismissed(next != null && dismissedMessage() === next);
       })
@@ -59,15 +65,15 @@ export function MaintenanceBanner() {
   return (
     <div
       role="status"
-      className="flex items-start gap-3 border-b border-gold/40 bg-gold/10 px-4 py-2.5 text-gold-text"
+      className="flex items-start gap-3 bg-plum px-4 py-3 text-white shadow-sm"
     >
-      <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <p className="min-w-0 flex-1 text-sm">{message}</p>
+      <Megaphone className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <p className="min-w-0 flex-1 text-sm font-medium">{message}</p>
       <button
         type="button"
         aria-label="Dismiss"
         onClick={dismiss}
-        className="-my-1 shrink-0 rounded-md p-1 transition-colors hover:bg-gold/20"
+        className="-my-2 -mr-2 grid size-10 shrink-0 place-items-center rounded-full transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
       >
         <X className="size-4" aria-hidden />
       </button>
