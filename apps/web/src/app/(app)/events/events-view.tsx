@@ -18,7 +18,7 @@ export function EventsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <ScreenHeader title={tn("events")} />
+      <ScreenHeader title={tn("events")} back={false} />
       <PostList
         buildUrl={(cursor) =>
           cursor ? withParam(ENDPOINT, "cursor", cursor) : ENDPOINT

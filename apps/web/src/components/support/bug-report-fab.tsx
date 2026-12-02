@@ -11,9 +11,8 @@ import { Button } from "@/components/ui/button";
  * app shell so a member can flag a problem from any screen. Opens the existing
  * BugReportDialog, which captures page/context automatically.
  *
- * Placement avoids the other floating chrome: on mobile it sits bottom-left
- * above the nav (the composer FAB owns bottom-right); on desktop it moves to
- * the free bottom-right corner.
+ * Desktop only (bottom-right). On phones the floating chrome is reserved for
+ * the bottom nav; "Report a bug" lives in the account menu (avatar) instead.
  */
 export function BugReportFab() {
   const [open, setOpen] = useState(false);
@@ -27,7 +26,7 @@ export function BugReportFab() {
         aria-label="Report a bug"
         title="Report a bug"
         onClick={() => setOpen(true)}
-        className="fixed bottom-[calc(6.25rem+env(safe-area-inset-bottom))] left-5 z-40 size-11 rounded-full bg-card text-muted-foreground shadow-lg md:right-5 md:bottom-5 md:left-auto"
+        className="fixed right-5 bottom-5 z-40 hidden size-11 rounded-full bg-card text-muted-foreground shadow-lg md:inline-flex"
       >
         <Bug className="size-5" aria-hidden />
       </Button>

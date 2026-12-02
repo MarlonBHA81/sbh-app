@@ -178,6 +178,8 @@ export interface LinkPayload {
   url: string;
   title?: string;
   description?: string;
+  /** Preview image (og:image), absolute https URL. */
+  image?: string;
 }
 
 export type TypewriterSpeed = "slow" | "normal" | "fast";

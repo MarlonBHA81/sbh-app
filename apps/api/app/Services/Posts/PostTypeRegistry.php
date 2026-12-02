@@ -180,6 +180,7 @@ class PostTypeRegistry
                 'url' => ['required', 'string', 'url', 'max:2048'],
                 'title' => ['nullable', 'string', 'max:255'],
                 'description' => ['nullable', 'string', 'max:1000'],
+                'image' => ['nullable', 'string', 'url:https', 'max:2048'],
             ],
         ]);
 
