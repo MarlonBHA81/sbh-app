@@ -162,11 +162,13 @@ See `COST-AUDIT.md` for the detailed cost breakdown.
 This architecture is a **single-box, vertically-scaled** design. It is simple and
 cheap, with three things to watch as concurrency grows:
 
-1. **php-fpm pool size is the throughput ceiling.** The image ships the *stock*
-   php-fpm pool (`pm=dynamic`, `pm.max_children=5`) — only ~5 PHP requests run at
-   once. Raise `pm.max_children` (and give the box RAM to match: ~30–70 MB per
-   child) before expecting more than a few dozen concurrent API callers. This is
-   the first knob to turn, and it's a one-file config change.
+1. **php-fpm pool size is the throughput ceiling.** The pool is rendered at
+   container start from `PHP_FPM_*` env (`apps/api/docker/entrypoint.sh`),
+   defaulting to `pm.max_children=24` (≈24 concurrent API requests, sized for an
+   ~8 GB box). Tune it to the VPS in `.env.prod` — 4 GB → ~10, 16 GB → ~48 —
+   and restart; no rebuild. (Historically this shipped as the stock php-fpm
+   default of `max_children=5`, which capped the whole app at ~5 concurrent
+   requests regardless of host size.) Budget ~30–80 MB RAM per child.
 2. **RAM is the binding resource**, not CPU. MySQL + a real php-fpm pool +
    Next.js + Reverb want ~8 GB to be comfortable; 4 GB is tight.
 3. **Media is served from local disk.** At scale, move `FILESYSTEM_DISK` to
