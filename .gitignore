@@ -10,3 +10,7 @@ backups/
 
 # Claude Code agent worktrees (transient, per-session)
 .claude/worktrees/
+
+# Impeccable design skill: downloaded engine and local session files
+.claude/skills/impeccable/scripts/bin/
+.impeccable/
