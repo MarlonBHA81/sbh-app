@@ -31,7 +31,9 @@ RUN composer dump-autoload --optimize --no-dev \
     && chown -R www-data:www-data storage bootstrap/cache
 COPY docker/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
 COPY docker/supervisord.conf /etc/supervisord.conf
-# Re-assert storage ownership at startup: the media-storage named volume mounts
-# over /app/storage/app *after* the build-time chown, leaving it root-owned so
-# php-fpm (www-data) can't write uploads. Fix it every boot, then run supervisor.
-CMD ["sh", "-c", "chown -R www-data:www-data storage bootstrap/cache 2>/dev/null; exec supervisord -c /etc/supervisord.conf"]
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+# The entrypoint re-asserts storage ownership (the media-storage named volume
+# mounts over the build-time chown) and renders the php-fpm pool from PHP_FPM_*
+# env before launching supervisord. See docker/entrypoint.sh.
+CMD ["/usr/local/bin/entrypoint.sh"]
